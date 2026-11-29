@@ -1,5 +1,15 @@
 # @aliou/pi-extension-template
 
+## 0.22.0
+
+### Minor Changes
+
+- 5d03a3f: Add support for `neuralwatt:flex:toggle` events so integrations can switch flex mode programmatically.
+
+### Patch Changes
+
+- 5d03a3f: Make `/neuralwatt:flex` provider agnostic and resolve virtual selections through their sticky routed model.
+
 ## 0.21.1
 
 ### Patch Changes

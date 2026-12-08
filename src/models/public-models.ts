@@ -427,4 +427,13 @@ export const NEURALWATT_CLASSIFIERS: NeuralwattClassifierModel[] = [
     cost: { input: 0.18, output: 0, cacheRead: 0.018, cacheWrite: 0 },
     contextWindow: 32753,
   },
+  {
+    type: "classifier",
+    api: NEURALWATT_SYSTEM_ONE_API,
+    id: "nw-decision",
+    name: "Neuralwatt Decision",
+    input: ["text"],
+    cost: { input: 0.18, output: 0, cacheRead: 0.018, cacheWrite: 0 },
+    contextWindow: 32753,
+  },
 ];

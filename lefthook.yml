@@ -1,0 +1,14 @@
+pre-commit:
+  commands:
+    lint:
+      glob: "*.{ts,tsx,json}"
+      run: pnpm lint
+    typecheck:
+      glob: "*.{ts,tsx}"
+      run: pnpm typecheck
+    lockfile-check:
+      glob: "{package.json,pnpm-lock.yaml,pnpm-workspace.yaml}"
+      run: pnpm check:lockfile
+    changesets:
+      glob: "{src/**,extensions/**,package.json,.changeset/**}"
+      run: pnpm check:changesets

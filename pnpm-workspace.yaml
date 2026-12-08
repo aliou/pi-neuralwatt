@@ -9,6 +9,7 @@ overrides:
 allowBuilds:
   "@google/genai": false
   esbuild: false
+  lefthook: true
   protobufjs: false
 
 minimumReleaseAgeExclude:

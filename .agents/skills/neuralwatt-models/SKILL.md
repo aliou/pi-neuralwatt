@@ -231,7 +231,21 @@ When model metadata changed:
 
 1. Create a changeset with `pnpm changeset` or write a valid changeset manually.
 2. Use a patch bump for model syncs (additions, removals, and metadata updates).
-3. Re-run verification before committing:
+3. Use this changeset summary, followed by one bullet per changed model
+   (additions, removals, and notable metadata updates — even a single one
+   gets a bullet):
+
+   ```md
+   ---
+   "@aliou/pi-neuralwatt": patch
+   ---
+
+   Sync models for offline use (when not using `PI_OFFLINE=1`, models are synced live from the provider endpoint):
+
+   - Added `nw-decision` (Neuralwatt Decision)
+   ```
+
+4. Re-run verification before committing:
 
 ```bash
 pnpm check:models
@@ -240,18 +254,23 @@ pnpm typecheck
 pnpm lint
 ```
 
-4. Check `git status`.
-5. Check for open drift issues with `gh issue list --label model-sync --state open`.
-   If this commit resolves one, mention it in the commit message with `Fixes #N`
-   so it closes when the commit reaches `main`.
-6. Stage only relevant files, usually:
+5. Check `git status`.
+6. Check for open drift issues with `gh issue list --label model-sync --state open`.
+7. Commit with the title `chore: sync models for offline use`. When an open
+   model-sync issue exists, put `Fixes #N` in the commit body (never the
+   title) so the issue closes when the commit reaches `main`. When a
+   previous model-sync commit exists in the same push, amend it instead of
+   stacking commits. Example body:
+
+   ```text
+   Add the new nw-decision tracking alias to NEURALWATT_CLASSIFIERS.
+
+   Fixes #161
+   ```
+
+8. Stage only relevant files, usually:
    - `src/models/public-models.ts`
    - `.changeset/*.md`
-7. Commit with a concise conventional commit message, for example:
-
-```bash
-git commit -m "chore: update neuralwatt models (fixes #146)"
-```
 
 Never use `git add .` or `git add -A`.
 

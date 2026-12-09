@@ -421,6 +421,15 @@ export const NEURALWATT_CLASSIFIERS: NeuralwattClassifierModel[] = [
   {
     type: "classifier",
     api: NEURALWATT_SYSTEM_ONE_API,
+    id: "bison-1",
+    name: "bison-1",
+    input: ["text", "image"],
+    cost: { input: 0.18, output: 0, cacheRead: 0.018, cacheWrite: 0 },
+    contextWindow: 65521,
+  },
+  {
+    type: "classifier",
+    api: NEURALWATT_SYSTEM_ONE_API,
     id: "mammoth-1",
     name: "mammoth-1",
     input: ["text"],

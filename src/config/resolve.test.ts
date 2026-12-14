@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "./defaults";
-import { resolveApi, resolveApiBaseUrl } from "./resolve";
+import {
+  resolveApi,
+  resolveApiBaseUrl,
+  resolvePreferredFlexTier,
+} from "./resolve";
 
 describe("resolveApi", () => {
   it("defaults to openai-completions", () => {
@@ -16,6 +20,22 @@ describe("resolveApi", () => {
   it("falls back to the default for unknown values", () => {
     expect(resolveApi("responses")).toBe("openai-completions");
     expect(resolveApi("")).toBe("openai-completions");
+  });
+});
+
+describe("resolvePreferredFlexTier", () => {
+  it("defaults to plain flex-35", () => {
+    expect(DEFAULT_CONFIG.flex.preferredTier).toBe("flex-35");
+    expect(resolvePreferredFlexTier(undefined)).toBe("flex-35");
+  });
+
+  it.each(["flex-10", "flex-35", "flex-50"] as const)("accepts %s", (tier) => {
+    expect(resolvePreferredFlexTier(tier)).toBe(tier);
+  });
+
+  it("falls back for unknown values", () => {
+    expect(resolvePreferredFlexTier("flex")).toBe("flex-35");
+    expect(resolvePreferredFlexTier("flex-75")).toBe("flex-35");
   });
 });
 

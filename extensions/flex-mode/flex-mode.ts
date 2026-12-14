@@ -10,6 +10,10 @@ import {
   NEURALWATT_FLEX_TOGGLE_EVENT,
   type NeuralwattFlexTogglePayload,
 } from "../../src/events";
+import {
+  type NamedFlexTier,
+  parseNamedFlexTier,
+} from "../../src/models/flex-tiers";
 
 const FLEX_MODEL_SUFFIX = "-flex";
 const VirtualRouteSchema = Type.Object({
@@ -36,17 +40,25 @@ function isVirtualModel(model: { api: string } | undefined): boolean {
 }
 
 function isFlexModelId(modelId: string): boolean {
-  return modelId.endsWith(FLEX_MODEL_SUFFIX);
+  return (
+    modelId.endsWith(FLEX_MODEL_SUFFIX) ||
+    parseNamedFlexTier(modelId) !== undefined
+  );
 }
 
-function flexVariantId(modelId: string, enabled?: boolean): string {
+function flexVariantId(
+  modelId: string,
+  tier: NamedFlexTier,
+  enabled?: boolean,
+): string {
   const turnOn = enabled ?? !isFlexModelId(modelId);
-  if (turnOn) {
-    return isFlexModelId(modelId) ? modelId : `${modelId}${FLEX_MODEL_SUFFIX}`;
-  }
-  return isFlexModelId(modelId)
-    ? modelId.slice(0, -FLEX_MODEL_SUFFIX.length)
-    : modelId;
+  const named = parseNamedFlexTier(modelId);
+  const baseId = named
+    ? named.baseId
+    : modelId.endsWith(FLEX_MODEL_SUFFIX)
+      ? modelId.slice(0, -FLEX_MODEL_SUFFIX.length)
+      : modelId;
+  return turnOn ? `${baseId}-${tier}` : baseId;
 }
 
 function resolveModel(ctx: ExtensionContext): Model<Api> | undefined {
@@ -76,7 +88,10 @@ function resolveModel(ctx: ExtensionContext): Model<Api> | undefined {
   return undefined;
 }
 
-export function registerFlexModeToggle(pi: ExtensionAPI): void {
+export function registerFlexModeToggle(
+  pi: ExtensionAPI,
+  getPreferredTier: () => NamedFlexTier,
+): void {
   let currentContext: ExtensionContext | undefined;
 
   pi.on("session_start", (_event, ctx) => {
@@ -87,7 +102,7 @@ export function registerFlexModeToggle(pi: ExtensionAPI): void {
   });
 
   pi.events.on(NEURALWATT_FLEX_TOGGLE_EVENT, async (data: unknown) => {
-    const { enabled, respond } = data as NeuralwattFlexTogglePayload;
+    const { enabled, tier, respond } = data as NeuralwattFlexTogglePayload;
     const model = currentContext ? resolveModel(currentContext) : undefined;
     if (!model || !currentContext) {
       respond?.({ enabled: false });
@@ -97,7 +112,7 @@ export function registerFlexModeToggle(pi: ExtensionAPI): void {
     const turnOn = enabled ?? !isFlexModelId(model.id);
     const target = currentContext.modelRegistry.find(
       model.provider,
-      flexVariantId(model.id, turnOn),
+      flexVariantId(model.id, tier ?? getPreferredTier(), turnOn),
     );
     if (!target) {
       respond?.({ enabled: isFlexModelId(model.id) });
@@ -117,6 +132,8 @@ export function registerFlexModeToggle(pi: ExtensionAPI): void {
 export async function toggleFlexMode(
   pi: ExtensionAPI,
   ctx: ExtensionContext,
+  preferredTier: NamedFlexTier,
+  tier?: NamedFlexTier,
 ): Promise<FlexModeResult> {
   const model = resolveModel(ctx);
   if (!model) {
@@ -128,7 +145,7 @@ export async function toggleFlexMode(
 
   const target = ctx.modelRegistry.find(
     model.provider,
-    flexVariantId(model.id),
+    flexVariantId(model.id, tier ?? preferredTier),
   );
   if (!target) {
     return {

@@ -62,6 +62,7 @@ async function setup(
   globalApi = "openai-completions",
   activate = factory,
   enabled = true,
+  preferredFlexTier = "flex-35",
 ) {
   const localDir = join(cwd, ".pi", "extensions");
   await mkdir(join(agentDir, "extensions"), { recursive: true });
@@ -70,6 +71,7 @@ async function setup(
     join(agentDir, "extensions", "neuralwatt.json"),
     JSON.stringify({
       provider: { api: globalApi, apiBaseUrl: "https://global.example/v1" },
+      flex: { preferredTier: preferredFlexTier },
       quotaCommand: { enabled },
       quotaWarnings: { enabled },
     }),
@@ -260,6 +262,55 @@ describe("feature configuration", () => {
     },
   );
 
+  it("configures the preferred Flex tier in settings", async () => {
+    const { ctx } = await setup(true);
+    const loaded = await loadExtensions(
+      [new URL("./provider/index.ts", import.meta.url).pathname],
+      cwd,
+      createEventBus(),
+    );
+    expect(loaded.errors).toEqual([]);
+    const settings = loaded.extensions[0].commands.get("neuralwatt:settings");
+    initTheme("dark", false);
+    let checked = false;
+    const custom = vi.fn(
+      async (
+        create: Parameters<ExtensionCommandContext["ui"]["custom"]>[0],
+      ) => {
+        const panel = create(
+          { requestRender: vi.fn() } as never,
+          theme,
+          {} as never,
+          vi.fn(),
+        ) as unknown as Pick<
+          SettingsCommandOptions<NeuralwattConfig, ResolvedNeuralwattConfig>,
+          "buildSections" | "configStore" | "onSettingChange"
+        >;
+        const resolved = panel.configStore.getConfig();
+        const sections = panel.buildSections(null, resolved, {
+          theme,
+        } as never);
+        const features = sections.find(({ label }) => label === "Features");
+        expect(
+          features?.items.find(({ id }) => id === "preferredFlexTier"),
+        ).toMatchObject({ currentValue: "flex-35" });
+        expect(
+          panel.onSettingChange?.("preferredFlexTier", "flex-50", {}),
+        ).toEqual({ flex: { preferredTier: "flex-50" } });
+        expect(
+          panel.onSettingChange?.("preferredFlexTier", "flex-75", {}),
+        ).toBeNull();
+        checked = true;
+        return undefined;
+      },
+    );
+    await settings?.handler("", {
+      ...ctx,
+      ui: { ...ctx.ui, custom },
+    } as unknown as ExtensionCommandContext);
+    expect(checked).toBe(true);
+  });
+
   it.each([false, true])(
     "applies provider settings saves across independent entry points starting enabled=%s",
     async (enabled) => {
@@ -372,6 +423,17 @@ const flexModel: Model<Api> = {
   name: "m1 (flex)",
   cost: { input: 0.65, output: 1.3, cacheRead: 0.325, cacheWrite: 0.325 },
 };
+const namedFlexModel: Model<Api> = {
+  ...flexModel,
+  id: "m1-flex-35",
+  name: "m1 (flex-35)",
+};
+const flex50Model: Model<Api> = {
+  ...flexModel,
+  id: "m1-flex-50",
+  name: "m1 (flex-50)",
+};
+const neuralwattFlexCatalog = [neuralwattModel, flexModel, namedFlexModel];
 const virtualModel = {
   ...neuralwattModel,
   id: "auto",
@@ -390,6 +452,12 @@ const otherFlexModel: Model<Api> = {
   id: "vendor/m1-flex",
   name: "vendor m1 (flex)",
 };
+const otherNamedFlexModel: Model<Api> = {
+  ...otherFlexModel,
+  id: "vendor/m1-flex-35",
+  name: "vendor m1 (flex-35)",
+};
+const otherFlexCatalog = [otherModel, otherFlexModel, otherNamedFlexModel];
 const apertureModel: Model<Api> = {
   ...neuralwattModel,
   provider: "aperture",
@@ -401,6 +469,17 @@ const apertureFlexModel: Model<Api> = {
   id: "neuralwatt/m1-flex",
   name: "neuralwatt m1 (flex)",
 };
+
+const apertureNamedFlexModel: Model<Api> = {
+  ...apertureFlexModel,
+  id: "neuralwatt/m1-flex-35",
+  name: "neuralwatt m1 (flex-35)",
+};
+const apertureFlexCatalog = [
+  apertureModel,
+  apertureFlexModel,
+  apertureNamedFlexModel,
+];
 
 function virtualRouteEntry(
   provider: string,
@@ -442,8 +521,14 @@ function flexModeCommandContext(
   } as unknown as ExtensionCommandContext;
 }
 
-async function loadFlexModeExtensions() {
-  const runtime = await setup(true, "openai-completions", flexFactory);
+async function loadFlexModeExtensions(preferredFlexTier = "flex-35") {
+  const runtime = await setup(
+    true,
+    "openai-completions",
+    flexFactory,
+    true,
+    preferredFlexTier,
+  );
   await runtime.start();
   const command = runtime.commands.get("neuralwatt:flex");
   if (!command) throw new Error("neuralwatt:flex command not registered");
@@ -452,7 +537,7 @@ async function loadFlexModeExtensions() {
 
 describe("neuralwatt:flex", () => {
   it.each([
-    ["standard", neuralwattModel, "m1-flex", "enabled"],
+    ["standard", neuralwattModel, "m1-flex-35", "enabled"],
     ["flex", flexModel, "m1", "disabled"],
   ])("toggles a selected %s model", async (_name, model, targetId, state) => {
     const { runtime, command } = await loadFlexModeExtensions();
@@ -460,7 +545,7 @@ describe("neuralwatt:flex", () => {
       runtime,
       model,
       [],
-      [neuralwattModel, flexModel],
+      neuralwattFlexCatalog,
     );
     await command.handler("", context);
     await vi.waitFor(() => expect(runtime.setModel).toHaveBeenCalledTimes(1));
@@ -475,7 +560,7 @@ describe("neuralwatt:flex", () => {
   });
 
   it.each([
-    ["standard", otherModel, "vendor/m1-flex", "enabled"],
+    ["standard", otherModel, "vendor/m1-flex-35", "enabled"],
     ["flex", otherFlexModel, "vendor/m1", "disabled"],
   ])(
     "toggles a selected %s model from any provider",
@@ -485,7 +570,7 @@ describe("neuralwatt:flex", () => {
         runtime,
         model,
         [],
-        [otherModel, otherFlexModel],
+        otherFlexCatalog,
       );
       await command.handler("", context);
       await vi.waitFor(() => expect(runtime.setModel).toHaveBeenCalledTimes(1));
@@ -500,8 +585,52 @@ describe("neuralwatt:flex", () => {
     },
   );
 
+  it("uses the configured preferred tier", async () => {
+    const { runtime, command } = await loadFlexModeExtensions("flex-50");
+    const context = flexModeCommandContext(
+      runtime,
+      neuralwattModel,
+      [],
+      [...neuralwattFlexCatalog, flex50Model],
+    );
+    await command.handler("", context);
+    expect(runtime.setModel).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "m1-flex-50" }),
+    );
+  });
+
+  it("accepts a tier argument for the current toggle", async () => {
+    const { runtime, command } = await loadFlexModeExtensions();
+    const context = flexModeCommandContext(
+      runtime,
+      neuralwattModel,
+      [],
+      [...neuralwattFlexCatalog, flex50Model],
+    );
+    await command.handler("flex-50", context);
+    expect(runtime.setModel).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "m1-flex-50" }),
+    );
+  });
+
+  it("rejects an unknown tier argument", async () => {
+    const { runtime, command } = await loadFlexModeExtensions();
+    const context = flexModeCommandContext(
+      runtime,
+      neuralwattModel,
+      [],
+      neuralwattFlexCatalog,
+    );
+    await command.handler("flex-75", context);
+    expect(runtime.notify).toHaveBeenCalledWith(
+      "Neuralwatt: flex tier must be flex-10, flex-35, or flex-50",
+      "error",
+    );
+    expect(runtime.setModel).not.toHaveBeenCalled();
+  });
+
   it.each([
-    ["standard", "m1", "m1-flex", "enabled"],
+    ["standard", "m1", "m1-flex-35", "enabled"],
     ["flex", "m1-flex", "m1", "disabled"],
   ])(
     "toggles a virtual model routed to a %s Neuralwatt model",
@@ -511,7 +640,7 @@ describe("neuralwatt:flex", () => {
         runtime,
         virtualModel,
         [virtualRouteEntry("neuralwatt", routedId)],
-        [neuralwattModel, flexModel],
+        neuralwattFlexCatalog,
       );
       await command.handler("", context);
       await vi.waitFor(() => expect(runtime.setModel).toHaveBeenCalledTimes(1));
@@ -535,7 +664,7 @@ describe("neuralwatt:flex", () => {
         virtualRouteEntry("neuralwatt", "m1"),
         virtualRouteEntry("acme", "vendor/m1-flex"),
       ],
-      [neuralwattModel, flexModel, otherModel, otherFlexModel],
+      [...neuralwattFlexCatalog, ...otherFlexCatalog],
     );
     await command.handler("", context);
     expect(runtime.setModel).toHaveBeenCalledWith(
@@ -578,7 +707,7 @@ describe("neuralwatt:flex", () => {
       runtime,
       undefined,
       [],
-      [neuralwattModel, flexModel],
+      neuralwattFlexCatalog,
     );
     await command.handler("", context);
     expect(runtime.notify).toHaveBeenCalledWith(
@@ -611,7 +740,7 @@ describe("neuralwatt:flex", () => {
       runtime,
       neuralwattModel,
       [],
-      [neuralwattModel, flexModel],
+      neuralwattFlexCatalog,
     );
     await command.handler("", context);
     expect(runtime.notify).toHaveBeenCalledWith(
@@ -623,7 +752,7 @@ describe("neuralwatt:flex", () => {
 
 describe("neuralwatt:flex:toggle", () => {
   it.each([
-    ["standard", neuralwattModel, "m1-flex", true],
+    ["standard", neuralwattModel, "m1-flex-35", true],
     ["flex", flexModel, "m1", false],
   ] as const)(
     "toggles a selected %s model",
@@ -633,7 +762,7 @@ describe("neuralwatt:flex:toggle", () => {
         runtime,
         model,
         [],
-        [neuralwattModel, flexModel],
+        neuralwattFlexCatalog,
       );
       await runtime.emit("model_select", context);
       const respond = vi.fn();
@@ -645,8 +774,31 @@ describe("neuralwatt:flex:toggle", () => {
     },
   );
 
+  it("accepts a tier override", async () => {
+    const { runtime } = await loadFlexModeExtensions();
+    const context = flexModeCommandContext(
+      runtime,
+      neuralwattModel,
+      [],
+      [...neuralwattFlexCatalog, flex50Model],
+    );
+    await runtime.emit("model_select", context);
+    const respond = vi.fn();
+    runtime.bus.emit(NEURALWATT_FLEX_TOGGLE_EVENT, {
+      enabled: true,
+      tier: "flex-50",
+      respond,
+    });
+    await vi.waitFor(() =>
+      expect(respond).toHaveBeenCalledWith({ enabled: true }),
+    );
+    expect(runtime.setModel).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "m1-flex-50" }),
+    );
+  });
+
   it.each([
-    ["standard", apertureModel, "neuralwatt/m1-flex", true],
+    ["standard", apertureModel, "neuralwatt/m1-flex-35", true],
     ["flex", apertureFlexModel, "neuralwatt/m1", false],
   ] as const)(
     "toggles an Aperture dedicated %s model within its provider",
@@ -656,7 +808,7 @@ describe("neuralwatt:flex:toggle", () => {
         runtime,
         model,
         [],
-        [apertureModel, apertureFlexModel, neuralwattModel, flexModel],
+        [...apertureFlexCatalog, ...neuralwattFlexCatalog],
       );
       await runtime.emit("model_select", context);
       const respond = vi.fn();
@@ -700,7 +852,7 @@ describe("neuralwatt:flex:toggle", () => {
 
   it.each([
     [neuralwattModel, false],
-    [flexModel, true],
+    [namedFlexModel, true],
   ] as const)(
     "responds without switching when flex already matches the request",
     async (model, enabled) => {
@@ -709,7 +861,7 @@ describe("neuralwatt:flex:toggle", () => {
         runtime,
         model,
         [],
-        [neuralwattModel, flexModel],
+        neuralwattFlexCatalog,
       );
       await runtime.emit("model_select", context);
       const respond = vi.fn();
@@ -726,7 +878,7 @@ describe("neuralwatt:flex:toggle", () => {
       runtime,
       neuralwattModel,
       [],
-      [neuralwattModel, flexModel],
+      neuralwattFlexCatalog,
     );
     await runtime.emit("model_select", context);
     const respond = vi.fn();

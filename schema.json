@@ -8,6 +8,10 @@
         "$schema": {
           "type": "string"
         },
+        "flex": {
+          "$ref": "#/definitions/NeuralwattFlexConfig",
+          "description": "Flex mode behavior."
+        },
         "quotaCommand": {
           "$ref": "#/definitions/NeuralwattQuotaCommandConfig",
           "description": "Quota command feature."
@@ -39,6 +43,24 @@
         }
       },
       "additionalProperties": false
+    },
+    "NeuralwattFlexConfig": {
+      "type": "object",
+      "properties": {
+        "preferredTier": {
+          "$ref": "#/definitions/NamedFlexTier",
+          "description": "Named Flex tier selected when enabling Flex mode."
+        }
+      },
+      "additionalProperties": false
+    },
+    "NamedFlexTier": {
+      "type": "string",
+      "enum": [
+        "flex-10",
+        "flex-35",
+        "flex-50"
+      ]
     },
     "NeuralwattQuotaCommandConfig": {
       "type": "object",

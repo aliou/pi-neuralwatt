@@ -8,6 +8,7 @@ import {
   resolveMaxTokens,
   type ThinkingLevelMap,
 } from "./build";
+import { withNamedFlexTiers } from "./flex-tiers";
 import { NEURALWATT_CLASSIFIERS, NEURALWATT_MODELS } from "./public-models";
 
 export type NeuralwattChatModel = NeuralwattCompiledModel;
@@ -144,7 +145,7 @@ export function isServedApiModel(
 
 export function buildNeuralwattProviderModels(): NeuralwattModel[] {
   return [
-    ...NEURALWATT_MODELS.map((model) => ({ ...model })),
+    ...withNamedFlexTiers(NEURALWATT_MODELS).map((model) => ({ ...model })),
     ...NEURALWATT_CLASSIFIERS.map((model) => ({ ...model })),
   ];
 }
@@ -159,11 +160,16 @@ export function buildNeuralwattProviderModelsFromApi(
         ? apiModelToClassifierModel(m)
         : apiModelToProviderModel(m),
     );
-  return models;
+  const { chat, classifiers } = partitionNeuralwattModels(models);
+  return [...withNamedFlexTiers(chat), ...classifiers];
 }
 
 export function buildNeuralwattProviderModelsFromStore(
   storedModels: readonly NeuralwattModel[],
 ): NeuralwattModel[] {
-  return storedModels.map((model) => ({ ...model }));
+  const { chat, classifiers } = partitionNeuralwattModels(storedModels);
+  return [
+    ...withNamedFlexTiers(chat).map((model) => ({ ...model })),
+    ...classifiers.map((model) => ({ ...model })),
+  ];
 }

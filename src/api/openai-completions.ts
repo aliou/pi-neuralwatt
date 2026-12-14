@@ -6,6 +6,11 @@ import {
   NEURALWATT_TOOLS_OPT_OUT_HEADER,
 } from "../constants";
 import type { NeuralwattChatModel } from "../models/catalog";
+import {
+  FLEX_50_TIMEOUT_MS,
+  parseNamedFlexTier,
+  preserveNamedFlexReasoning,
+} from "../models/flex-tiers";
 import type { AnyStreamSimple } from "../stream-simple";
 import type { NeuralwattApiHandler } from "./types";
 
@@ -29,11 +34,15 @@ function makeReasoningReplayInjector(
   return async (payload, model) => {
     const next = await upstream?.(payload, model);
     const body = (next !== undefined ? next : payload) as OpenAiCompletionsBody;
-    const messages = body.messages;
-    if (!Array.isArray(messages)) return body;
+    const flexTier = parseNamedFlexTier(model.id);
+    const routed = flexTier
+      ? { ...body, model: flexTier.baseId, service_tier: flexTier.tier }
+      : body;
+    const messages = routed.messages;
+    if (!Array.isArray(messages)) return routed;
 
     return {
-      ...body,
+      ...routed,
       messages: messages.map((message) => {
         if (message?.role !== "assistant" || !("reasoning" in message)) {
           return message;
@@ -52,6 +61,7 @@ function makeReasoningReplayInjector(
 type StreamRequestOptions = {
   onPayload?: StreamOptions["onPayload"];
   headers?: StreamOptions["headers"];
+  timeoutMs?: number;
 };
 
 export function createOpenAiCompletionsApi(options?: {
@@ -79,11 +89,15 @@ export function createOpenAiCompletionsApi(options?: {
       },
     };
   };
-  const withReasoningReplay = (options?: {
-    onPayload?: StreamOptions["onPayload"];
-  }) => ({
-    ...options,
-    onPayload: makeReasoningReplayInjector(options?.onPayload),
+  const withReasoningReplay = (
+    requestOptions: StreamRequestOptions | undefined,
+    model: { id: string },
+  ) => ({
+    ...requestOptions,
+    ...(parseNamedFlexTier(model.id)?.tier === "flex-50"
+      ? { timeoutMs: FLEX_50_TIMEOUT_MS }
+      : {}),
+    onPayload: makeReasoningReplayInjector(requestOptions?.onPayload),
   });
 
   return {
@@ -101,14 +115,14 @@ export function createOpenAiCompletionsApi(options?: {
     stream: (model, context, streamOptions) =>
       requireUpstream().stream(
         model,
-        context,
-        withOptOutHeader(withReasoningReplay(streamOptions)) as never,
+        preserveNamedFlexReasoning(context, model),
+        withOptOutHeader(withReasoningReplay(streamOptions, model)) as never,
       ),
     streamSimple: (model, context, simpleOptions) =>
       (options?.streamSimple ?? requireUpstream().streamSimple)(
         model,
-        context,
-        withOptOutHeader(withReasoningReplay(simpleOptions)),
+        preserveNamedFlexReasoning(context, model),
+        withOptOutHeader(withReasoningReplay(simpleOptions, model)),
       ),
   };
 }

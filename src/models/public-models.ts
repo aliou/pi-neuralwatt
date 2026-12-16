@@ -134,15 +134,28 @@ const NW_FLASH: NeuralwattModelFamily = {
   },
 };
 
-// Neuralwatt tracking alias: the current small model, today Qwen3.8-27B.
-// Same moving-alias caveat as NW_LARGE.
+// Neuralwatt tracking alias: the current small model, today Qwen4 35B. Same
+// moving-alias caveat as NW_LARGE; snapshots the pointed-at model's contract.
 const NW_SMALL: NeuralwattModelFamily = {
-  cost: { input: 0.45, output: 3.2, cacheRead: 0.25 },
+  cost: { input: 0.06, output: 0.36, cacheRead: 0.003 },
   vision: true,
   reasoningMetadata: {
-    supported_efforts: ["xhigh", "medium", "low", "none"],
+    supported_efforts: ["xhigh", "high", "low", "none"],
     mandatory: false,
-    effort_aliases: { max: "xhigh", high: "xhigh", minimal: "low" },
+    effort_aliases: { max: "xhigh", medium: "high", minimal: "low" },
+  },
+};
+
+// Qwen. Qwen4 35B is a 35B MoE (3B active) with 1M context. Efforts top out
+// at `xhigh` (no `max`); `medium` is aliased to `high` upstream but is not a
+// native effort.
+const QWEN_4_35B: NeuralwattModelFamily = {
+  cost: { input: 0.06, output: 0.36, cacheRead: 0.003 },
+  vision: true,
+  reasoningMetadata: {
+    supported_efforts: ["xhigh", "high", "low", "none"],
+    mandatory: false,
+    effort_aliases: { max: "xhigh", medium: "high", minimal: "low" },
   },
 };
 
@@ -194,6 +207,15 @@ const FAMILIES: [NeuralwattModelFamily, NeuralwattVariantSpec[]][] = [
         maxOutputTokens: 393216,
         reasoning: true,
         costMultiplier: 0.65,
+      },
+      {
+        // 1017 snapshot weights behind the kestrel-1 loop-depth alias; not a
+        // routable main id.
+        id: "deepseek-ai/DeepSeek-V4.1-Flash-kestrel-1017",
+        name: "DeepSeek V4.1 Flash 1017 (kestrel-1)",
+        contextWindow: 1048560,
+        maxOutputTokens: 393216,
+        reasoning: true,
       },
       {
         id: "deepseek-v4.1-flash-speed",
@@ -337,20 +359,40 @@ const FAMILIES: [NeuralwattModelFamily, NeuralwattVariantSpec[]][] = [
     ],
   ],
   [
+    QWEN_4_35B,
+    [
+      {
+        id: "qwen4-35b",
+        name: "Qwen4 35B",
+        contextWindow: 1048560,
+        maxOutputTokens: 262144,
+        reasoning: true,
+      },
+      {
+        id: "qwen4-35b-flex",
+        name: "Qwen4 35B (flex)",
+        contextWindow: 1048560,
+        maxOutputTokens: 262144,
+        reasoning: true,
+        costMultiplier: 0.65,
+      },
+    ],
+  ],
+  [
     NW_SMALL,
     [
       {
         id: "nw-small",
         name: "Neuralwatt Small",
-        contextWindow: 262128,
-        maxOutputTokens: 131072,
+        contextWindow: 1048560,
+        maxOutputTokens: 262144,
         reasoning: true,
       },
       {
         id: "nw-small-flex",
         name: "Neuralwatt Small (flex)",
-        contextWindow: 262128,
-        maxOutputTokens: 131072,
+        contextWindow: 1048560,
+        maxOutputTokens: 262144,
         reasoning: true,
         costMultiplier: 0.65,
       },

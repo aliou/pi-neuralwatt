@@ -159,23 +159,6 @@ const QWEN_4_35B: NeuralwattModelFamily = {
   },
 };
 
-// Qwen. Qwen3.6 35B only advertises `high` and `none`.
-const QWEN_3_6_35B: NeuralwattModelFamily = {
-  cost: { input: 0.29, output: 1.15, cacheRead: 0.029 },
-  vision: true,
-  reasoningMetadata: {
-    supported_efforts: ["high", "none"],
-    mandatory: false,
-    effort_aliases: {
-      max: "high",
-      xhigh: "high",
-      medium: "high",
-      low: "high",
-      minimal: "high",
-    },
-  },
-};
-
 // Qwen. Qwen 3.8 27B tops out at `xhigh` (its default) and also supports
 // `medium`, `low`, and `none`; there is no `max` effort. Reasoning is on by
 // default but can be disabled.
@@ -369,6 +352,13 @@ const FAMILIES: [NeuralwattModelFamily, NeuralwattVariantSpec[]][] = [
         reasoning: true,
       },
       {
+        id: "qwen4-35b-fast",
+        name: "Qwen4 35B Fast",
+        contextWindow: 1048560,
+        maxOutputTokens: 262144,
+        reasoning: true,
+      },
+      {
         id: "qwen4-35b-flex",
         name: "Qwen4 35B (flex)",
         contextWindow: 1048560,
@@ -393,33 +383,6 @@ const FAMILIES: [NeuralwattModelFamily, NeuralwattVariantSpec[]][] = [
         name: "Neuralwatt Small (flex)",
         contextWindow: 1048560,
         maxOutputTokens: 262144,
-        reasoning: true,
-        costMultiplier: 0.65,
-      },
-    ],
-  ],
-  [
-    QWEN_3_6_35B,
-    [
-      {
-        id: "qwen3.6-35b",
-        name: "Qwen3.6 35B",
-        contextWindow: 262128,
-        maxOutputTokens: 131072,
-        reasoning: true,
-      },
-      {
-        id: "qwen3.6-35b-fast",
-        name: "Qwen3.6 35B Fast",
-        contextWindow: 262128,
-        maxOutputTokens: 131072,
-        reasoning: false,
-      },
-      {
-        id: "qwen3.6-35b-flex",
-        name: "Qwen3.6 35B (flex)",
-        contextWindow: 262128,
-        maxOutputTokens: 131072,
         reasoning: true,
         costMultiplier: 0.65,
       },

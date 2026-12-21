@@ -4,6 +4,11 @@
 
 A Pi extension that adds [Neuralwatt](https://portal.neuralwatt.com/auth/register?ref=NW-ALIOU-Q7MF) as a model provider, giving you access to open-source models through an OpenAI-compatible API with energy transparency.
 
+## What this repo exposes
+
+- **Pi coding agent extensions** in [`./extensions`](./extensions) — feature extensions (provider registration, quota command, warnings, settings) loaded independently by Pi.
+- **Pi provider** in [`./provider`](./provider) — the standalone Neuralwatt provider library, compatible with [pi-durable](https://github.com/aliou/pi-durable).
+
 ## Installation
 
 ### Get API Key

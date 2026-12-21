@@ -4,22 +4,23 @@ import {
   type ExtensionContext,
   VIRTUAL_MODEL_STATE_ENTRY,
 } from "@earendil-works/pi-coding-agent";
-import { Type } from "typebox";
-import { Check } from "typebox/value";
+import { compile, obj, str } from "@earendil-works/pi-schema";
 import {
   NEURALWATT_FLEX_TOGGLE_EVENT,
   type NeuralwattFlexTogglePayload,
 } from "../../src/events";
 
 const FLEX_MODEL_SUFFIX = "-flex";
-const VirtualRouteSchema = Type.Object({
-  provider: Type.String(),
-  modelId: Type.String(),
-  state: Type.Object({
-    provider: Type.String(),
-    modelId: Type.String(),
-  }),
-});
+const virtualRouteValidator = compile(
+  obj(
+    {
+      provider: str(),
+      modelId: str(),
+      state: obj({ provider: str(), modelId: str() }, { open: true }),
+    },
+    { open: true },
+  ),
+);
 
 export type FlexModeResult =
   | { status: "toggled"; enabled: boolean }
@@ -62,7 +63,7 @@ function resolveModel(ctx: ExtensionContext): Model<Api> | undefined {
       entry.customType !== VIRTUAL_MODEL_STATE_ENTRY
     )
       continue;
-    if (!Check(VirtualRouteSchema, entry.data)) continue;
+    if (!virtualRouteValidator.check(entry.data)) continue;
     if (
       entry.data.provider !== selected.provider ||
       entry.data.modelId !== selected.id

@@ -1,0 +1,52 @@
+import type { NeuralwattQuotas } from "@aliou/neuralwatt-client";
+import { fetchQuotas } from "@aliou/neuralwatt-client";
+import { parseQuotaHeaders } from "../../src/events";
+import { configuredApiBaseUrl } from "../_shared/config/loader";
+
+export function buildQuotasFromHeaders(
+  headers: Record<string, string>,
+): NeuralwattQuotas | undefined {
+  const headerQuotas = parseQuotaHeaders(headers);
+  if (!headerQuotas) return;
+
+  return {
+    snapshot_at: new Date().toISOString(),
+    balance: {
+      credits_remaining_usd: headerQuotas.allowanceRemainingUsd,
+      total_credits_usd: 0,
+      credits_used_usd: 0,
+      accounting_method: "token",
+    },
+    usage: {
+      lifetime: { cost_usd: 0, requests: 0, tokens: 0, energy_kwh: 0 },
+      current_month: { cost_usd: 0, requests: 0, tokens: 0, energy_kwh: 0 },
+    },
+    limits: { overage_limit_usd: null, rate_limit_tier: "standard" },
+    subscription:
+      headerQuotas.subscriptionPlan !== "none" &&
+      headerQuotas.energyRemaining !== undefined
+        ? {
+            plan: headerQuotas.subscriptionPlan,
+            status: "active",
+            billing_interval: "month",
+            current_period_start: "",
+            current_period_end: "",
+            auto_renew: false,
+            kwh_included: headerQuotas.energyIncluded ?? 0,
+            kwh_used: headerQuotas.energyUsed ?? 0,
+            kwh_remaining: headerQuotas.energyRemaining,
+            in_overage: false,
+          }
+        : null,
+    key: { name: "", allowance: null },
+  };
+}
+
+export async function fetchRequestedQuotas(
+  apiKey: string | undefined,
+): Promise<NeuralwattQuotas | undefined> {
+  if (!apiKey) return;
+  const result = await fetchQuotas(apiKey, configuredApiBaseUrl());
+  if (!result.success) return;
+  return result.data.quotas;
+}

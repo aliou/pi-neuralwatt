@@ -8,11 +8,16 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const changesetDir = join(root, ".changeset");
 const validBumps = new Set(["major", "minor", "patch"]);
 
-const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
-  name: string;
-};
-const pkgName = pkg.name;
-const knownPackages = new Set([pkgName]);
+const knownPackages = new Set(
+  readdirSync(join(root, "packages"), { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => {
+      const manifest = JSON.parse(
+        readFileSync(join(root, "packages", d.name, "package.json"), "utf8"),
+      ) as { name: string; private?: boolean };
+      return manifest.name;
+    }),
+);
 
 const files = readdirSync(changesetDir)
   .filter((f) => f.endsWith(".md") && f !== "README.md")

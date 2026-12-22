@@ -33,7 +33,7 @@ jobs:
         id: check
         run: |
           set +e
-          pnpm exec tsx scripts/check-models.ts > drift-report.md
+          pnpm --filter @aliou/pi-neuralwatt-core exec tsx scripts/check-models.ts > drift-report.md
           exit_code=$?
           echo "exit_code=$exit_code" >> "$GITHUB_OUTPUT"
           cat drift-report.md >> "$GITHUB_STEP_SUMMARY"

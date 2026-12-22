@@ -1,4 +1,5 @@
 import type { ClassifierContext, ClassifierModel } from "@earendil-works/pi-ai";
+import { calculateCost } from "@earendil-works/pi-ai";
 import { describe, expect, it, vi } from "vitest";
 import {
   NEURALWATT_BASE_URL,
@@ -6,7 +7,9 @@ import {
   NEURALWATT_REQUEST_HEADERS,
 } from "../constants";
 import type { NeuralwattClassifierModel } from "../models/build";
-import { classify, stampClassifierModels } from "./system-one";
+import { createClassifier, stampClassifierModels } from "./system-one";
+
+const classify = createClassifier(calculateCost);
 
 const clefFlash: ClassifierModel<"typesafe-system-one"> = {
   type: "classifier",

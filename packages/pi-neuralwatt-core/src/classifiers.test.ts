@@ -3,6 +3,7 @@ import type {
   ModelsStoreEntry,
   RefreshModelsContext,
 } from "@earendil-works/pi-ai";
+import { calculateCost } from "@earendil-works/pi-ai";
 import { describe, expect, it, vi } from "vitest";
 import {
   NEURALWATT_BASE_URL,
@@ -158,6 +159,7 @@ function createProvider(options?: {
   );
   const provider = createNeuralwattProvider(staticModels, fetchApiModels, {
     api: options?.api,
+    calculateCost,
   });
   return { provider, fetchApiModels };
 }

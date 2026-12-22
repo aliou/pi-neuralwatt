@@ -6,8 +6,8 @@ import type {
   ClassifierModel,
   ClassifierOptions,
   ClassifierResult,
+  calculateCost,
 } from "@earendil-works/pi-ai";
-import { calculateCost } from "@earendil-works/pi-ai";
 import type { ValidationError } from "@earendil-works/pi-schema";
 import {
   compile,
@@ -115,7 +115,10 @@ function mapAnswer(
   };
 }
 
+export type CostCalculator = typeof calculateCost;
+
 function mapUsage(
+  calculateCost: CostCalculator,
   model: ClassifierModel<ClassifierApi>,
   value: SystemOneResponse["usage"],
 ): ClassifierResult["usage"] {
@@ -134,11 +137,14 @@ function mapUsage(
 }
 
 function billedUsageOnInvalidResponse(
+  calculateCost: CostCalculator,
   model: ClassifierModel<ClassifierApi>,
   body: unknown,
 ) {
   const usage = (body as { usage?: unknown } | null)?.usage;
-  return usageValidator.check(usage) ? mapUsage(model, usage) : undefined;
+  return usageValidator.check(usage)
+    ? mapUsage(calculateCost, model, usage)
+    : undefined;
 }
 
 function formatRequest(
@@ -237,40 +243,44 @@ async function request(
   return body as SystemOneResponse;
 }
 
-export const classify: ClassifierFunction = async (
-  model,
-  context,
-  options = {},
-) => {
-  const result: ClassifierResult = {
-    api: model.api,
-    provider: model.provider,
-    model: model.id,
-    answers: {},
-    stopReason: "stop",
-    timestamp: Date.now(),
-  };
-  try {
-    const body = await request(model, context, options);
-    result.usage = mapUsage(model, body.usage);
-    result.answers = Object.fromEntries(
-      Object.keys(context.questions).map((id) => [
-        id,
-        mapAnswer(body.answers[id]),
-      ]),
-    );
-  } catch (error) {
-    result.stopReason = options.signal?.aborted ? "aborted" : "error";
-    if (error instanceof InvalidSystemOneResponseError) {
-      result.usage = billedUsageOnInvalidResponse(model, error.body);
-      result.errorMessage = error.message;
-      return result;
+export function createClassifier(
+  calculateCost: CostCalculator,
+): ClassifierFunction {
+  return async (model, context, options = {}) => {
+    const result: ClassifierResult = {
+      api: model.api,
+      provider: model.provider,
+      model: model.id,
+      answers: {},
+      stopReason: "stop",
+      timestamp: Date.now(),
+    };
+    try {
+      const body = await request(model, context, options);
+      result.usage = mapUsage(calculateCost, model, body.usage);
+      result.answers = Object.fromEntries(
+        Object.keys(context.questions).map((id) => [
+          id,
+          mapAnswer(body.answers[id]),
+        ]),
+      );
+    } catch (error) {
+      result.stopReason = options.signal?.aborted ? "aborted" : "error";
+      if (error instanceof InvalidSystemOneResponseError) {
+        result.usage = billedUsageOnInvalidResponse(
+          calculateCost,
+          model,
+          error.body,
+        );
+        result.errorMessage = error.message;
+        return result;
+      }
+      result.errorMessage =
+        error instanceof Error ? error.message : String(error);
     }
-    result.errorMessage =
-      error instanceof Error ? error.message : String(error);
-  }
-  return result;
-};
+    return result;
+  };
+}
 
 export function stampClassifierModels(
   models: NeuralwattClassifierModel[],

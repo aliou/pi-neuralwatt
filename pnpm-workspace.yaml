@@ -29,4 +29,3 @@ minimumReleaseAgeExclude:
   - '@earendil-works/pi-tui@1.5.0'
 
 autoInstallPeers: false
-virtualStoreDir: /workspace/code/.pnpm-virtual

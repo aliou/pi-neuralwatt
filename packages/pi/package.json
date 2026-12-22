@@ -26,7 +26,15 @@
     "video": "https://assets.aliou.me/github/aliou/pi-neuralwatt/demo.mp4"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "pi": {
+      "extensions": [
+        "./dist/extensions/provider/index.js",
+        "./dist/extensions/flex-mode/index.js",
+        "./dist/extensions/command-quotas/index.js",
+        "./dist/extensions/quota-warnings/index.js"
+      ]
+    }
   },
   "files": [
     "dist",

@@ -38,8 +38,7 @@ async function neuralwattFetch(
 }
 
 export type NeuralwattModelsResult =
-  | { success: true; data: NeuralwattApiModel[] }
-  | { success: false };
+  { success: true; data: NeuralwattApiModel[] } | { success: false };
 
 export async function fetchNeuralwattModels(
   apiKey: string | undefined,

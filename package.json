@@ -43,8 +43,8 @@
     "!extensions/**/*.test.ts"
   ],
   "dependencies": {
-    "@aliou/pi-utils-settings": "^0.24.0",
-    "@aliou/pi-utils-ui": "^0.6.0"
+    "@aliou/pi-utils-settings": "0.24.0",
+    "@aliou/pi-utils-ui": "0.6.0"
   },
   "peerDependencies": {
     "@earendil-works/pi-ai": "1.5.0",

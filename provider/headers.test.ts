@@ -9,8 +9,7 @@ import {
 } from "./headers";
 
 type TrackedOptions =
-  | { headers?: ProviderHeaders; sessionId?: string }
-  | undefined;
+  { headers?: ProviderHeaders; sessionId?: string } | undefined;
 
 function fakeStreams() {
   const stream = vi.fn(

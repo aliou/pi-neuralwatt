@@ -13,11 +13,11 @@ importers:
   .:
     dependencies:
       '@aliou/pi-utils-settings':
-        specifier: ^0.24.0
-        version: 0.24.3(@earendil-works/pi-coding-agent@1.5.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(ws@8.23.4))(ts-json-schema-generator@2.10.0)
+        specifier: 0.24.0
+        version: 0.24.0(@earendil-works/pi-coding-agent@1.5.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(ws@8.23.4))(@earendil-works/pi-tui@1.5.0)(ts-json-schema-generator@2.10.0)
       '@aliou/pi-utils-ui':
-        specifier: ^0.6.0
-        version: 0.6.1(@earendil-works/pi-tui@1.5.0)
+        specifier: 0.6.0
+        version: 0.6.0(@earendil-works/pi-coding-agent@1.5.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(ws@8.23.4))(@earendil-works/pi-tui@1.5.0)
     devDependencies:
       '@aliou/biome-plugins':
         specifier: ^0.18.1
@@ -69,8 +69,8 @@ packages:
     peerDependencies:
       '@biomejs/biome': '>=2.6.0'
 
-  '@aliou/pi-utils-settings@0.24.3':
-    resolution: {integrity: sha512-d4363YXgZQvnNJCQ4vuadBRAr+dODBSuo5/00zxJbAjeIqs0jKY6MKy+ZXhY8AYU1Hm2M65glxUfqWpgNTsdSQ==}
+  '@aliou/pi-utils-settings@0.24.0':
+    resolution: {integrity: sha512-XIrqu3YhCdfpz3O7grfsTPzSOkxA36tYbblLthvqeUBfBZhNknm+jTrwB7M8giJzlwo8FeNYCqmtRZpPqULdFA==}
     hasBin: true
     peerDependencies:
       '@earendil-works/pi-coding-agent': '>=1.4.0 <2'
@@ -81,11 +81,25 @@ packages:
       ts-json-schema-generator:
         optional: true
 
-  '@aliou/pi-utils-ui@0.6.1':
-    resolution: {integrity: sha512-g0RHD168ZsrOGiakpogrxtX7PAsQE55Tp2aXEKQ0ev5+wfOYZcr3rgWiQzhi9B4Xbc9FeGLH2XAykNRuR5FbuA==}
+  '@aliou/pi-utils-ui@0.5.2':
+    resolution: {integrity: sha512-sm+xBU6bNk8iobBRw7ndGfnOwHRBWD5SgS+YzIJ+cYh5W7BXQNedYS8VKzSYoP+XrwOb/hHfS6BAfw2hweqAGg==}
     peerDependencies:
+      '@earendil-works/pi-coding-agent': '>=0.74.0 <2'
       '@earendil-works/pi-tui': 1.5.0
     peerDependenciesMeta:
+      '@earendil-works/pi-coding-agent':
+        optional: true
+      '@earendil-works/pi-tui':
+        optional: true
+
+  '@aliou/pi-utils-ui@0.6.0':
+    resolution: {integrity: sha512-vIntLJiiz3at40VMJqA4JOcRZMEQt6TWf2UdFI5RnHXo0QTwkDSyV95+OeJUAMKqpCxu7mQQKJOTFS8v062vKQ==}
+    peerDependencies:
+      '@earendil-works/pi-coding-agent': '>=0.74.0 <2'
+      '@earendil-works/pi-tui': 1.5.0
+    peerDependenciesMeta:
+      '@earendil-works/pi-coding-agent':
+        optional: true
       '@earendil-works/pi-tui':
         optional: true
 
@@ -1838,13 +1852,23 @@ snapshots:
     dependencies:
       '@biomejs/biome': 2.6.11
 
-  '@aliou/pi-utils-settings@0.24.3(@earendil-works/pi-coding-agent@1.5.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(ws@8.23.4))(ts-json-schema-generator@2.10.0)':
+  '@aliou/pi-utils-settings@0.24.0(@earendil-works/pi-coding-agent@1.5.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(ws@8.23.4))(@earendil-works/pi-tui@1.5.0)(ts-json-schema-generator@2.10.0)':
+    dependencies:
+      '@aliou/pi-utils-ui': 0.5.2(@earendil-works/pi-coding-agent@1.5.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(ws@8.23.4))(@earendil-works/pi-tui@1.5.0)
     optionalDependencies:
       '@earendil-works/pi-coding-agent': 1.5.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(ws@8.23.4)
       ts-json-schema-generator: 2.10.0
+    transitivePeerDependencies:
+      - '@earendil-works/pi-tui'
 
-  '@aliou/pi-utils-ui@0.6.1(@earendil-works/pi-tui@1.5.0)':
+  '@aliou/pi-utils-ui@0.5.2(@earendil-works/pi-coding-agent@1.5.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(ws@8.23.4))(@earendil-works/pi-tui@1.5.0)':
     optionalDependencies:
+      '@earendil-works/pi-coding-agent': 1.5.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(ws@8.23.4)
+      '@earendil-works/pi-tui': 1.5.0
+
+  '@aliou/pi-utils-ui@0.6.0(@earendil-works/pi-coding-agent@1.5.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(ws@8.23.4))(@earendil-works/pi-tui@1.5.0)':
+    optionalDependencies:
+      '@earendil-works/pi-coding-agent': 1.5.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(ws@8.23.4)
       '@earendil-works/pi-tui': 1.5.0
 
   '@anthropic-ai/sdk@0.129.0':

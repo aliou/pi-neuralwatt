@@ -29,13 +29,7 @@ export interface NeuralwattApiModelCapabilities {
  * `ModelThinkingLevel` (minus `off`, which the API spells `"none"`).
  */
 export type NeuralwattReasoningEffort =
-  | "none"
-  | "minimal"
-  | "low"
-  | "medium"
-  | "high"
-  | "xhigh"
-  | "max";
+  "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
 
 /**
  * Per-model reasoning contract from `/v1/models`. The openai-completions

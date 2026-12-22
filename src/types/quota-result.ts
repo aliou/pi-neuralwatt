@@ -1,11 +1,7 @@
 import type { NeuralwattQuotas } from "./quota-api";
 
 export type QuotasErrorKind =
-  | "cancelled"
-  | "timeout"
-  | "config"
-  | "http"
-  | "network";
+  "cancelled" | "timeout" | "config" | "http" | "network";
 
 export type QuotasResult =
   | { success: true; data: { quotas: NeuralwattQuotas } }

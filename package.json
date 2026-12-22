@@ -12,7 +12,7 @@
   "devDependencies": {
     "@aliou/biome-plugins": "^0.18.1",
     "@biomejs/biome": "^2.6.4",
-    "@changesets/cli": "^2.27.11",
+    "@changesets/cli": "3.0.1",
     "@types/node": "^25.0.10",
     "lefthook": "^2.3.1",
     "tsx": "4.23.12",

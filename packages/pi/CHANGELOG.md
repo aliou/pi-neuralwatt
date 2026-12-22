@@ -1,5 +1,12 @@
 # @aliou/pi-extension-template
 
+## 0.23.0
+
+### Patch Changes
+
+- @aliou/neuralwatt-client@0.23.0
+  - @aliou/pi-neuralwatt-provider@0.23.0
+
 ## 0.22.5
 
 ### Patch Changes

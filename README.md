@@ -8,6 +8,7 @@ workspace:
   library factory
 - `packages/neuralwatt-client` — `@aliou/neuralwatt-client`, the
   Neuralwatt HTTP API client
+- `packages/roam` — `@aliou/pi-roam-neuralwatt`, the Pi Roam plugin
 - `packages/pi-neuralwatt-core` — private shared core (catalog, provider
   assembly, API adapters), bundled into the published packages
 

@@ -1,5 +1,15 @@
 # @aliou/pi-extension-template
 
+## 0.22.5
+
+### Patch Changes
+
+- 8cc3cc3: Validate System One responses and flex-mode routes with `@earendil-works/pi-schema` instead of `typebox`, so installs without `typebox` load the provider.
+- ed07ed7: Split the repository into a pnpm workspace: the library surface moves to `@aliou/pi-neuralwatt-provider` and `@aliou/neuralwatt-client`, the coding-agent package moves to `packages/pi` with its `/provider` export kept as a shim.
+- Updated dependencies [ed07ed7]
+  - @aliou/pi-neuralwatt-provider@0.22.5
+  - @aliou/neuralwatt-client@0.22.5
+
 ## 0.22.4
 
 ### Patch Changes

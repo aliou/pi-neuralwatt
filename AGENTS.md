@@ -4,13 +4,18 @@ Pi extension providing a Neuralwatt inference API provider.
 
 ## Purpose
 
-Registers a `neuralwatt` provider with Pi that connects to [Neuralwatt Cloud](https://api.neuralwatt.com/v1), an OpenAI-compatible inference API with energy transparency. The model catalog is built at runtime from the `/v1/models` API response; a hardcoded fallback in `src/models/public-models.ts` covers offline first start.
+Registers a `neuralwatt` provider with Pi that connects to [Neuralwatt Cloud](https://api.neuralwatt.com/v1), an OpenAI-compatible inference API with energy transparency. The model catalog is built at runtime from the `/v1/models` API response; a hardcoded fallback in `packages/pi-neuralwatt-core/src/models/public-models.ts` covers offline first start.
 
 ## Structure
 
-Feature extensions share the provider core. Keep settings loading and migrations in `extensions/_shared/config/`. Keep `src/` free of imports from `extensions/`, Pi coding-agent, Pi TUI, settings/UI helpers, and Node built-ins. Inject live settings and API streams from the host. The offline fallback model table lives in `src/models/public-models.ts`; `.agents/skills/neuralwatt-models/` covers keeping it in sync.
+The repository is a pnpm workspace; the root is an unpublished package holding shared tooling:
 
-Keep `provider/` free of extension, coding-agent, TUI, settings/UI helper, and Node imports. Keep imports side-effect free. When changing the library entry, run `pnpm build` and verify the `./provider` export loads without the coding agent.
+- `packages/neuralwatt-client` — `@aliou/neuralwatt-client`: the vendor HTTP API (`/v1/models`, `/v1/quota`) and wire types. No Pi imports.
+- `packages/pi-neuralwatt-core` — `@aliou/pi-neuralwatt-core` (private, never published): model catalog and fallback, provider assembly, API adapters and classifier, stream helpers, rate-limit normalization. Published packages bundle it at build time.
+- `packages/provider` — `@aliou/pi-neuralwatt-provider`: the external library factory. Keep it free of extension, coding-agent, TUI, settings/UI helper, and Node imports; keep imports side-effect free. When changing the library entry, run `pnpm build` and verify the export loads without the coding agent.
+- `packages/pi` — `@aliou/pi-neuralwatt`: the coding-agent package. Extensions live in `packages/pi/extensions/`, settings and migrations in `packages/pi/extensions/_shared/config/`. Keep extension sources free of imports from Pi coding-agent, Pi TUI, settings/UI helpers, and Node built-ins except through the host. `packages/pi/src/provider.ts` keeps the old `/provider` export as a shim over the provider package.
+
+The offline fallback model table lives in `packages/pi-neuralwatt-core/src/models/public-models.ts`; `.agents/skills/neuralwatt-models/` covers keeping it in sync.
 
 ## Extension loading
 

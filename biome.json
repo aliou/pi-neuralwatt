@@ -2,7 +2,15 @@
   "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "extends": ["@aliou/biome-plugins/configs/pi-coding-agent-extension"],
   "files": {
-    "includes": ["**/*.ts", "**/*.json", "!schema.json"],
+    "includes": ["**/*.ts", "**/*.json", "!**/schema.json"],
     "ignoreUnknown": true
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["packages/*/package.json"],
+      "linter": {
+        "enabled": false
+      }
+    }
+  ]
 }

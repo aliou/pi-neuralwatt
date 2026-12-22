@@ -1,0 +1,41 @@
+{
+  "name": "@aliou/pi-neuralwatt-core",
+  "version": "0.22.4",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aliou/pi-neuralwatt"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@aliou/neuralwatt-client": "workspace:^"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": ">=1.5.0 <2"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-ai": "1.10.0",
+    "@earendil-works/pi-schema": "1.5.0",
+    "@types/node": "^25.0.10",
+    "tsx": "^4.23.12",
+    "typescript": "^5.9.3",
+    "tsdown": "^0.23.4"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "check:models": "tsx scripts/check-models.ts",
+    "build": "tsdown",
+    "prepack": "pnpm build"
+  },
+  "files": [
+    "dist"
+  ]
+}

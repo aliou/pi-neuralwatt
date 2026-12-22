@@ -1,0 +1,86 @@
+{
+  "name": "@aliou/pi-neuralwatt",
+  "version": "0.22.4",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "pi"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aliou/pi-neuralwatt"
+  },
+  "sideEffects": false,
+  "exports": {
+    "./provider": "./provider.ts"
+  },
+  "pi": {
+    "extensions": [
+      "./extensions/provider/index.ts",
+      "./extensions/flex-mode/index.ts",
+      "./extensions/command-quotas/index.ts",
+      "./extensions/quota-warnings/index.ts"
+    ],
+    "video": "https://assets.aliou.me/github/aliou/pi-neuralwatt/demo.mp4"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "schema.json",
+    "CHANGELOG.md",
+    "README.md"
+  ],
+  "dependencies": {
+    "@aliou/pi-neuralwatt-provider": "workspace:^",
+    "@aliou/pi-utils-settings": "0.24.0",
+    "@aliou/pi-utils-ui": "0.6.0",
+    "@earendil-works/pi-schema": ">=1.5.0",
+    "@aliou/neuralwatt-client": "workspace:^"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": ">=1.5.0 <2",
+    "@earendil-works/elanor-react": ">=0.3.0",
+    "@earendil-works/pi-coding-agent": ">=1.4.0",
+    "@earendil-works/pi-tui": "*",
+    "react": ">=19.0.0"
+  },
+  "devDependencies": {
+    "@aliou/biome-plugins": "^0.18.1",
+    "@aliou/pi-neuralwatt-core": "workspace:^",
+    "@biomejs/biome": "^2.6.4",
+    "@earendil-works/elanor-react": "0.3.0",
+    "@earendil-works/pi-ai": "1.10.0",
+    "@earendil-works/pi-coding-agent": "1.5.0",
+    "@earendil-works/pi-schema": "1.5.0",
+    "@earendil-works/pi-tui": "1.5.0",
+    "@types/node": "^25.0.10",
+    "@types/react": "19.3.0",
+    "react": "19.3.0",
+    "ts-json-schema-generator": "^2.4.0",
+    "tsdown": "^0.23.4",
+    "typescript": "^5.9.3"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "prepack": "pnpm build",
+    "typecheck": "tsc --noEmit",
+    "gen:schema": "pi-settings-schema -p src/config/types.ts -t NeuralwattConfig -o schema.json",
+    "check:schema": "pi-settings-schema -p src/config/types.ts -t NeuralwattConfig -o schema.json --check"
+  },
+  "packageManager": "pnpm@11.27.0",
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-ai": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    },
+    "@earendil-works/pi-tui": {
+      "optional": true
+    }
+  }
+}

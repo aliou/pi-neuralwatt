@@ -1,0 +1,43 @@
+{
+  "name": "@aliou/pi-neuralwatt-provider",
+  "version": "0.22.4",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aliou/pi-neuralwatt"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@earendil-works/pi-schema": ">=1.5.0"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": ">=1.5.0 <2"
+  },
+  "devDependencies": {
+    "@aliou/neuralwatt-client": "workspace:^",
+    "@aliou/pi-neuralwatt-core": "workspace:^",
+    "@earendil-works/pi-ai": "1.10.0",
+    "@types/node": "^25.0.10",
+    "tsdown": "^0.23.4",
+    "typescript": "^5.9.3"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "prepack": "pnpm build",
+    "typecheck": "tsc --noEmit"
+  }
+}

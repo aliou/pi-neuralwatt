@@ -1,0 +1,47 @@
+name: Roam tests
+
+on:
+  push:
+    branches:
+      - main
+    paths: &paths
+      - "packages/roam/**"
+      - "packages/pi-neuralwatt-core/**"
+      - "packages/neuralwatt-client/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "scripts/sync-roam-version.mjs"
+      - ".github/workflows/roam.yml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  roam:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "26.15.1"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check plugin version
+        run: node scripts/sync-roam-version.mjs --check
+
+      - name: Test
+        run: pnpm test:roam
+
+      - name: Check plugin
+        run: pnpm --filter @aliou/pi-roam-neuralwatt check

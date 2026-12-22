@@ -4,7 +4,10 @@ import type {
   ProviderAuthInteraction,
   RefreshModelsContext,
 } from "@earendil-works/pi-ai";
-import { createAssistantMessageEventStream } from "@earendil-works/pi-ai";
+import {
+  calculateCost,
+  createAssistantMessageEventStream,
+} from "@earendil-works/pi-ai";
 import { normalizeContext } from "@earendil-works/pi-ai/utils/transcript";
 import { describe, expect, it, vi } from "vitest";
 import type { NeuralwattModel } from "./models/catalog";
@@ -69,16 +72,15 @@ const fetchedApiModel = {
 
 function createProvider(options?: {
   fetchApiModels?: FetchNeuralwattApiModels;
-  providerOptions?: NeuralwattProviderOptions;
+  providerOptions?: Partial<NeuralwattProviderOptions>;
 }) {
   const fetchApiModels = vi.fn<FetchNeuralwattApiModels>(
     options?.fetchApiModels ?? (async () => [fetchedApiModel]),
   );
-  const provider = createNeuralwattProvider(
-    [staticModel],
-    fetchApiModels,
-    options?.providerOptions,
-  );
+  const provider = createNeuralwattProvider([staticModel], fetchApiModels, {
+    calculateCost,
+    ...options?.providerOptions,
+  });
   return { provider, fetchApiModels };
 }
 

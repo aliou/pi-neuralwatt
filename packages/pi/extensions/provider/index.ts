@@ -15,6 +15,7 @@ import {
   anthropicMessagesApi,
   openAICompletionsApi,
 } from "@earendil-works/pi-ai/compat";
+import { calculateCost } from "@earendil-works/pi-ai/models";
 import type {
   ExtensionAPI,
   ModelRegistry,
@@ -86,6 +87,7 @@ function registerNeuralwattProvider(
         toolsOptOut: hostedToolsOptOut,
         openAiStreamSimple: streamSimple,
         messagesStreamSimple,
+        calculateCost,
       },
     ),
   );

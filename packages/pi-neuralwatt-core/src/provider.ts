@@ -5,7 +5,11 @@ import type {
 } from "@earendil-works/pi-ai";
 import { createAnthropicMessagesApi } from "./api/anthropic-messages";
 import { createOpenAiCompletionsApi } from "./api/openai-completions";
-import { classify, stampClassifierModels } from "./api/system-one";
+import {
+  type CostCalculator,
+  createClassifier,
+  stampClassifierModels,
+} from "./api/system-one";
 import type { NeuralwattApiHandler } from "./api/types";
 import type { NeuralwattApi } from "./constants";
 import {
@@ -70,7 +74,7 @@ export function createNeuralwattApiKeyAuth(): ProviderAuth {
   };
 }
 
-export interface NeuralwattProviderOptions {
+export interface NeuralwattApiHandlerOptions {
   /** Active API surface; resolved once. Changes need a `/reload`. */
   api?: NeuralwattApi;
   baseUrl?: string | (() => string);
@@ -81,9 +85,13 @@ export interface NeuralwattProviderOptions {
   messagesStreamSimple?: AnyStreamSimple;
 }
 
+export interface NeuralwattProviderOptions extends NeuralwattApiHandlerOptions {
+  calculateCost: CostCalculator;
+}
+
 export function createApiHandler(
   api: NeuralwattApi,
-  options?: NeuralwattProviderOptions,
+  options?: NeuralwattApiHandlerOptions,
 ): NeuralwattApiHandler {
   const baseUrl = resolveBaseUrl(options);
   if (api === "anthropic-messages") {
@@ -101,7 +109,7 @@ export function createApiHandler(
   });
 }
 
-function resolveBaseUrl(options?: NeuralwattProviderOptions): string {
+function resolveBaseUrl(options?: NeuralwattApiHandlerOptions): string {
   const value =
     typeof options?.baseUrl === "function"
       ? options.baseUrl()
@@ -112,10 +120,10 @@ function resolveBaseUrl(options?: NeuralwattProviderOptions): string {
 export function createNeuralwattProvider(
   staticModels: NeuralwattModel[],
   fetchApiModels: FetchNeuralwattApiModels,
-  options?: NeuralwattProviderOptions,
+  options: NeuralwattProviderOptions,
 ): Provider {
   const handler = createApiHandler(
-    options?.api ?? "openai-completions",
+    options.api ?? "openai-completions",
     options,
   );
   let canonicalModels = staticModels;
@@ -137,20 +145,20 @@ export function createNeuralwattProvider(
     auth: createNeuralwattApiKeyAuth(),
     getModels: () =>
       createApiHandler(
-        options?.api ?? "openai-completions",
+        options.api ?? "openai-completions",
         options,
       ).stampModels(partitionNeuralwattModels(canonicalModels).chat),
     getAllModels: () => {
       const { chat, classifiers } = partitionNeuralwattModels(canonicalModels);
       return [
         ...createApiHandler(
-          options?.api ?? "openai-completions",
+          options.api ?? "openai-completions",
           options,
         ).stampModels(chat),
         ...stampClassifierModels(classifiers, resolveBaseUrl(options)),
       ];
     },
-    classify: (model, context, options) => classify(model, context, options),
+    classify: createClassifier(options.calculateCost),
     refreshModels: async (context) => {
       const models = await refreshCatalog(context);
       await context.publish({

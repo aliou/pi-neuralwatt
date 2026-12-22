@@ -1,7 +1,3 @@
-export {
-  classify,
-  stampClassifierModels,
-} from "./api/system-one";
 export type { NeuralwattApiHandler } from "./api/types";
 export {
   NEURALWATT_API_KEY_ENV,
@@ -11,7 +7,13 @@ export {
   NEURALWATT_TOOLS_OPT_OUT_HEADER,
   type NeuralwattApi,
 } from "./constants";
-export { NEURALWATT_SYSTEM_ONE_API } from "./models/build";
+export {
+  CONVERSATION_ID_HEADER,
+  DEFAULT_ATTRIBUTION_URL,
+  type ProvenanceOptions,
+  provenanceRequestHeaders,
+  withProvenanceHeaders,
+} from "./headers";
 export {
   buildNeuralwattProviderModels,
   buildNeuralwattProviderModelsFromApi,
@@ -42,6 +44,11 @@ export {
 } from "./rate-limit-error";
 export { resolveApiBaseUrl } from "./resolve";
 export { updateQuotasFromSseComment } from "./sse-quotas";
+export {
+  createStandaloneProvider,
+  type StandaloneProviderOptions,
+  type StandaloneProviderRuntime,
+} from "./standalone-provider";
 export type { AnyStreamSimple } from "./stream-simple";
 export {
   type NeuralwattStreamCallbacks,

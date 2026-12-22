@@ -22,7 +22,7 @@
     "@earendil-works/pi-ai": ">=1.5.0 <2"
   },
   "devDependencies": {
-    "@earendil-works/pi-ai": "1.10.0",
+    "@earendil-works/pi-ai": "1.11.0",
     "@earendil-works/pi-schema": "1.5.0",
     "@types/node": "^25.0.10",
     "tsx": "^4.23.12",

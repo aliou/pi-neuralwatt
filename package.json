@@ -33,8 +33,14 @@
     "check:schema": "pnpm --filter @aliou/pi-neuralwatt check:schema",
     "prepare": "[ -d .git ] && lefthook install || true",
     "changeset": "changeset",
-    "version": "changeset version && pnpm install --lockfile-only",
-    "release": "pnpm changeset publish"
+    "version": "changeset version && pnpm install --lockfile-only && node scripts/sync-roam-version.mjs",
+    "release": "pnpm changeset publish",
+    "test:roam": "pnpm --filter \"@aliou/pi-roam-neuralwatt...\" build && pnpm --filter @aliou/pi-roam-neuralwatt test"
   },
-  "packageManager": "pnpm@11.27.0"
+  "packageManager": "pnpm@11.27.0",
+  "chord": {
+    "plugins": [
+      "packages/roam"
+    ]
+  }
 }

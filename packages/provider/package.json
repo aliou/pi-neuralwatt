@@ -30,7 +30,7 @@
   "devDependencies": {
     "@aliou/neuralwatt-client": "workspace:^",
     "@aliou/pi-neuralwatt-core": "workspace:^",
-    "@earendil-works/pi-ai": "1.10.0",
+    "@earendil-works/pi-ai": "1.11.0",
     "@types/node": "^25.0.10",
     "tsdown": "^0.23.4",
     "typescript": "^5.9.3"

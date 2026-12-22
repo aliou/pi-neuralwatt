@@ -6,7 +6,8 @@
     [
       "@aliou/neuralwatt-client",
       "@aliou/pi-neuralwatt",
-      "@aliou/pi-neuralwatt-provider"
+      "@aliou/pi-neuralwatt-provider",
+      "@aliou/pi-roam-neuralwatt"
     ]
   ],
   "linked": [],

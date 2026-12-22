@@ -1,0 +1,10 @@
+{
+  "extends": "@earendil-works/pi-roam/tsconfig.plugin.json",
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true
+  },
+  "include": ["*.ts", "*.tsx", "test/**/*"],
+  "exclude": ["build-core.ts", "tsdown.config.ts"]
+}

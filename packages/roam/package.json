@@ -1,0 +1,58 @@
+{
+  "name": "@aliou/pi-roam-neuralwatt",
+  "version": "0.22.4",
+  "description": "Neuralwatt model provider for Pi Roam",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aliou/pi-neuralwatt",
+    "directory": "packages/roam"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "chord": {
+    "plugins": [
+      "."
+    ]
+  },
+  "exports": {
+    "./neuralwatt/contract": "./contract.ts"
+  },
+  "files": [
+    "plugin.json",
+    "*.ts",
+    "*.tsx",
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "!build-core.ts",
+    "!*.config.ts"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "prepack": "pnpm build",
+    "typecheck": "tsc -p .",
+    "check": "pi-roam plugin check .",
+    "test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=300000 \"test/*.test.ts\""
+  },
+  "peerDependencies": {
+    "@earendil-works/elanor-react": ">=0.3.0",
+    "@earendil-works/pi-roam": "^1.11.0",
+    "react": ">=19.0.0"
+  },
+  "devDependencies": {
+    "@aliou/neuralwatt-client": "workspace:^",
+    "@aliou/pi-neuralwatt-core": "workspace:^",
+    "@earendil-works/elanor-react": "0.3.0",
+    "@earendil-works/pi-ai": "1.11.0",
+    "@earendil-works/pi-roam": "1.11.0",
+    "@types/node": "^25.0.10",
+    "@types/react": "19.2.14",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "tsdown": "^0.23.4",
+    "typescript": "^5.9.3"
+  }
+}

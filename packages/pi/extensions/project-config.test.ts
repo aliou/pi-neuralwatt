@@ -108,6 +108,7 @@ async function setup(
   const commands = new Map<string, RegisteredCommand>();
   await activate({
     events: bus,
+    getSettings: () => ({}),
     registerProvider: (provider: Provider) => providers.push(provider),
     setModel,
     registerCommand: (name: string, command: RegisteredCommand) =>

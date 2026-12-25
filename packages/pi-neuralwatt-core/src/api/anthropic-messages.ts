@@ -6,6 +6,11 @@ import {
 } from "../constants";
 import { buildAnthropicThinkingLevelMap } from "../models/build";
 import type { NeuralwattChatModel } from "../models/catalog";
+import {
+  FLEX_50_TIMEOUT_MS,
+  parseNamedFlexTier,
+  preserveNamedFlexReasoning,
+} from "../models/flex-tiers";
 import type { AnyStreamSimple } from "../stream-simple";
 import type { NeuralwattApiHandler } from "./types";
 
@@ -103,26 +108,40 @@ export function createAnthropicMessagesApi(options?: {
     return options.upstream;
   };
   const fallbackBaseUrl = options?.baseUrl ?? NEURALWATT_BASE_URL;
-  const withReasoning = (options?: {
-    onPayload?: StreamOptions["onPayload"];
-  }) => ({
-    ...options,
-    onPayload: makeReasoningInjector(options?.onPayload),
-  });
+  const withReasoning = (
+    requestOptions: StreamOptions | undefined,
+    model: { id: string },
+  ) => {
+    const route = parseNamedFlexTier(model.id);
+    const onPayload = makeReasoningInjector(requestOptions?.onPayload);
+    return {
+      ...requestOptions,
+      ...(route?.tier === "flex-50" ? { timeoutMs: FLEX_50_TIMEOUT_MS } : {}),
+      onPayload: async (
+        payload: unknown,
+        currentModel: Parameters<NonNullable<StreamOptions["onPayload"]>>[1],
+      ) => {
+        const next = await onPayload(payload, currentModel);
+        const body = next as Record<string, unknown>;
+        if (!route) return body;
+        return { ...body, model: model.id };
+      },
+    };
+  };
 
   return {
     stampModels: (models) => stampAnthropicModels(models, fallbackBaseUrl),
     stream: (model, context, streamOptions) =>
       requireUpstream().stream(
         model,
-        context,
-        withReasoning(streamOptions) as never,
+        preserveNamedFlexReasoning(context, model),
+        withReasoning(streamOptions, model) as never,
       ),
     streamSimple: (model, context, simpleOptions) =>
       (options?.streamSimple ?? requireUpstream().streamSimple)(
         model,
-        context,
-        withReasoning(simpleOptions),
+        preserveNamedFlexReasoning(context, model),
+        withReasoning(simpleOptions, model),
       ),
   };
 }

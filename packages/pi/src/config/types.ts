@@ -1,3 +1,10 @@
+type NamedFlexTier = "flex-10" | "flex-35" | "flex-50";
+
+export interface NeuralwattFlexConfig {
+  /** Named Flex tier selected when enabling Flex mode. */
+  preferredTier?: NamedFlexTier;
+}
+
 export interface NeuralwattQuotaCommandConfig {
   /** Show the quota command (/neuralwatt:quota). */
   enabled?: boolean;
@@ -48,6 +55,9 @@ export interface NeuralwattConfig {
   /** $schema URL for editor autocomplete. */
   $schema?: string;
 
+  /** Flex mode behavior. */
+  flex?: NeuralwattFlexConfig;
+
   /** Quota command feature. */
   quotaCommand?: NeuralwattQuotaCommandConfig;
 
@@ -61,6 +71,9 @@ export interface NeuralwattConfig {
 }
 
 export interface ResolvedNeuralwattConfig {
+  flex: {
+    preferredTier: NamedFlexTier;
+  };
   quotaCommand: {
     enabled: boolean;
   };

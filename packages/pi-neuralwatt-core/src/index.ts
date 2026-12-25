@@ -23,6 +23,14 @@ export {
   partitionNeuralwattModels,
 } from "./models/catalog";
 export {
+  FLEX_50_TIMEOUT_MS,
+  isNamedFlexTier,
+  type NamedFlexTier,
+  parseNamedFlexTier,
+  preserveNamedFlexReasoning,
+  withNamedFlexTiers,
+} from "./models/flex-tiers";
+export {
   NEURALWATT_CLASSIFIERS,
   NEURALWATT_MODELS,
 } from "./models/public-models";

@@ -21,7 +21,10 @@ import {
   NEURALWATT_REQUEST_HEADERS,
   NEURALWATT_TOOLS_OPT_OUT_HEADER,
 } from "../constants";
-import type { NeuralwattChatModel } from "../models/catalog";
+import {
+  buildNeuralwattProviderModels,
+  type NeuralwattChatModel,
+} from "../models/catalog";
 import { NEURALWATT_MODELS } from "../models/public-models";
 import type { AnyStreamSimple } from "../stream-simple";
 import { createOpenAiCompletionsApi } from "./openai-completions";
@@ -54,6 +57,7 @@ const reasoningModel: NeuralwattChatModel = {
   reasoningContract: {
     supported_efforts: ["max", "high", "low"],
     mandatory: true,
+    effort_aliases: {},
   },
 };
 
@@ -74,7 +78,10 @@ describe("stamping", () => {
   });
 });
 
-function captureStreamSimpleOptions(options?: SimpleStreamOptions) {
+function captureStreamSimpleOptions(
+  options?: SimpleStreamOptions,
+  modelId = "nw/static",
+) {
   const fake = vi.fn<AnyStreamSimple>(() =>
     createAssistantMessageEventStream(),
   );
@@ -82,7 +89,7 @@ function captureStreamSimpleOptions(options?: SimpleStreamOptions) {
     streamSimple: fake,
     toolsOptOut: optOutMock,
   }).streamSimple(
-    { id: "nw/static" } as Model<string>,
+    { id: modelId } as Model<string>,
     normalizeContext({ messages: [] }),
     options,
   );
@@ -216,6 +223,18 @@ describe("reasoning replay injector", () => {
       content: "ok",
       reasoning_content: "t",
     });
+  });
+});
+
+describe("named flex tiers", () => {
+  it("extends only the flex-50 timeout beyond its wait ceiling", () => {
+    expect(
+      captureStreamSimpleOptions(undefined, "glm-5.3-flex-50")?.timeoutMs,
+    ).toBe(3_660_000);
+    expect(
+      captureStreamSimpleOptions(undefined, "glm-5.3-flex-10")?.timeoutMs,
+    ).toBeUndefined();
+    expect(captureStreamSimpleOptions()?.timeoutMs).toBeUndefined();
   });
 });
 
@@ -372,6 +391,102 @@ describe("end-to-end replay through pi-ai", () => {
         "The user asks me to think briefly then reply with ok.",
     });
     expect("reasoning" in (replayed ?? {})).toBe(false);
+  });
+
+  it("preserves prior thinking when switching from a standard model to its flex alias", async () => {
+    const catalog = buildNeuralwattProviderModels();
+    const standard = catalog.find((model) => model.id === "glm-5.3");
+    const flex = catalog.find((model) => model.id === "glm-5.3-flex-10");
+    if (!standard || !flex)
+      throw new Error("GLM models missing from the fallback catalog");
+    const [standardModel, flexModel] = createOpenAiCompletionsApi().stampModels(
+      [standard as NeuralwattChatModel, flex as NeuralwattChatModel],
+    );
+
+    const turn1: AssistantMessage = {
+      role: "assistant",
+      api: standardModel.api,
+      provider: standardModel.provider,
+      model: standardModel.id,
+      stopReason: "stop",
+      usage: {
+        input: 1,
+        output: 1,
+        cacheRead: 0,
+        cacheWrite: 0,
+        totalTokens: 2,
+        cost: {
+          input: 0,
+          output: 0,
+          cacheRead: 0,
+          cacheWrite: 0,
+          total: 0,
+        },
+      },
+      content: [
+        {
+          type: "thinking",
+          thinking: "Reasoning shared by the standard and flex models.",
+          thinkingSignature: "reasoning",
+        },
+        { type: "text", text: "ok" },
+      ],
+      timestamp: 1,
+    };
+
+    const context = normalizeContext({
+      messages: [
+        { role: "user", content: "Think briefly.", timestamp: 0 },
+        turn1,
+        { role: "user", content: "Reply with done.", timestamp: 2 },
+      ],
+    });
+
+    let capturedBody: Record<string, unknown> | undefined;
+    globalThis.fetch = vi.fn(
+      async (_input: RequestInfo | URL, init?: RequestInit) => {
+        capturedBody = JSON.parse(String(init?.body));
+        return makeSseResponse([
+          JSON.stringify({
+            id: "chatcmpl-x",
+            object: "chat.completion.chunk",
+            created: 1,
+            model: flexModel.id,
+            choices: [
+              {
+                index: 0,
+                delta: { role: "assistant", content: "done" },
+                finish_reason: null,
+              },
+            ],
+          }),
+          JSON.stringify({
+            id: "chatcmpl-x",
+            object: "chat.completion.chunk",
+            created: 1,
+            model: flexModel.id,
+            choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+          }),
+        ]);
+      },
+    ) as never;
+
+    const stream = createOpenAiCompletionsApi({
+      upstream: openAICompletionsApi(),
+    }).streamSimple(flexModel, context, {
+      apiKey: "test-key",
+      reasoning: "low",
+    });
+    await stream.result();
+
+    expect(capturedBody?.model).toBe("glm-5.3");
+    expect(capturedBody?.service_tier).toBe("flex-10");
+    const messages = capturedBody?.messages as Array<Record<string, unknown>>;
+    expect(messages[1]).toEqual({
+      role: "assistant",
+      content: "ok",
+      reasoning_content: "Reasoning shared by the standard and flex models.",
+    });
   });
 
   it("sends the opt-out header on the wire when hosted tools are disabled", async () => {

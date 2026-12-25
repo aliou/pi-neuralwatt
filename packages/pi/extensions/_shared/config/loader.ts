@@ -2,7 +2,10 @@ import { resolveApiBaseUrl } from "@aliou/pi-neuralwatt-core";
 import { buildSchemaUrl, ConfigLoader } from "@aliou/pi-utils-settings";
 import packageJson from "../../../package.json";
 import { DEFAULT_CONFIG } from "../../../src/config/defaults";
-import { resolveApi } from "../../../src/config/resolve";
+import {
+  resolveApi,
+  resolvePreferredFlexTier,
+} from "../../../src/config/resolve";
 import type {
   NeuralwattConfig,
   ResolvedNeuralwattConfig,
@@ -19,6 +22,9 @@ function normalizeResolvedConfig(
   const config = resolved as Partial<ResolvedNeuralwattConfig>;
 
   return {
+    flex: {
+      preferredTier: resolvePreferredFlexTier(config.flex?.preferredTier),
+    },
     quotaCommand: {
       enabled:
         config.quotaCommand?.enabled ?? DEFAULT_CONFIG.quotaCommand.enabled,

@@ -104,6 +104,7 @@ Configure features with `/neuralwatt:settings`:
 
 - **API** — Choose between `openai-completions` (default) and `anthropic-messages`; applies on `/reload`
 - **API base URL** — Send requests to a different base URL, such as a gateway; empty uses the Neuralwatt API
+- **Preferred Flex tier** — Choose the named tier used when Flex mode turns on
 - **Quota command** — Show/hide `/neuralwatt:quota`
 - **Quota warnings** — Enable/disable low quota notifications
 
@@ -112,6 +113,12 @@ The provider itself cannot be disabled — it is always loaded.
 ## Model list
 
 The extension ships a built-in model list, so it works offline on first start. Pi refreshes the catalog from the Neuralwatt API in the background (authenticated when an API key is configured, so key-scoped models appear too) and caches it in `~/.pi/agent/models-store.json`. `pi update --models` forces a refresh.
+
+### Named Flex tiers
+
+Select `-flex-10`, `-flex-35`, or `-flex-50` variants of models that offer Flex. Switching between a standard model and these variants preserves prior reasoning and the prompt cache. Chat Completions keeps the standard model ID on the wire and adds `service_tier`; Anthropic Messages uses the tier-suffixed model ID. `flex-50` requests use a 61-minute timeout to allow for their longer admission wait.
+
+`/neuralwatt:flex` enables the preferred tier, which defaults to `flex-35`. Pass a tier to override it for the current toggle, for example `/neuralwatt:flex flex-50`. The `neuralwatt:flex:toggle` event accepts the same optional `tier` field.
 
 ## Development
 

@@ -1,3 +1,4 @@
+import { isNamedFlexTier } from "@aliou/pi-neuralwatt-core";
 import {
   registerSettingsCommand,
   type SettingsSection,
@@ -135,6 +136,15 @@ export function registerNeuralwattSettings(
         {
           label: "Features",
           items: [
+            {
+              id: "preferredFlexTier",
+              label: "Preferred Flex tier",
+              description:
+                "Named tier selected when /neuralwatt:flex enables Flex mode",
+              currentValue:
+                tabConfig?.flex?.preferredTier ?? resolved.flex.preferredTier,
+              values: ["flex-10", "flex-35", "flex-50"],
+            },
             featureRow(
               "quotaCommand",
               "Quota command",
@@ -191,6 +201,14 @@ export function registerNeuralwattSettings(
         return {
           ...config,
           provider: { ...config.provider, api: newValue },
+        };
+      }
+
+      if (id === "preferredFlexTier") {
+        if (!isNamedFlexTier(newValue)) return null;
+        return {
+          ...config,
+          flex: { ...config.flex, preferredTier: newValue },
         };
       }
 

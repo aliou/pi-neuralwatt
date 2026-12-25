@@ -247,6 +247,47 @@ describe("wrapNeuralwattStreamSimple (e2e, real pi-ai streamSimple)", () => {
     expect(globalThis.fetch).not.toBe(fetchMock);
   });
 
+  it("captures structured non-retryable 429 errors", async () => {
+    const onRateLimit = vi.fn();
+    const message =
+      "This request exceeds the cold-prefill limit. Send a shorter prompt.";
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            error: {
+              type: "rate_limit_error",
+              code: "tpm_uncached_request_too_large",
+              message,
+              retryable: false,
+              retry_strategy: { type: "none" },
+            },
+          }),
+          {
+            status: 429,
+            headers: {
+              "content-type": "application/json",
+              "x-should-retry": "false",
+            },
+          },
+        ),
+    );
+
+    const wrapped = wrapNeuralwattStreamSimple(realBase(), {
+      onSseQuota: () => {},
+      onRateLimit,
+    });
+    await collect(
+      wrapped(model, transcript, { apiKey: "test-key", fetch: fetchMock }),
+    );
+
+    expect(onRateLimit).toHaveBeenCalledWith({
+      layer: "tpm",
+      retryable: false,
+      detail: message,
+    });
+  });
+
   it("tees successful SSE responses and emits quota comments", async () => {
     const onSseQuota = vi.fn();
     const fetchMock = vi.fn(async () =>

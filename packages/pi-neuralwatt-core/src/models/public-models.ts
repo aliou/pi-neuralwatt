@@ -192,15 +192,6 @@ const FAMILIES: [NeuralwattModelFamily, NeuralwattVariantSpec[]][] = [
         costMultiplier: 0.65,
       },
       {
-        // 1017 snapshot weights behind the kestrel-1 loop-depth alias; not a
-        // routable main id.
-        id: "deepseek-ai/DeepSeek-V4.1-Flash-kestrel-1017",
-        name: "DeepSeek V4.1 Flash 1017 (kestrel-1)",
-        contextWindow: 1048560,
-        maxOutputTokens: 393216,
-        reasoning: true,
-      },
-      {
         id: "deepseek-v4.1-flash-speed",
         name: "DeepSeek V4.1 Flash (Speed)",
         contextWindow: 1048560,

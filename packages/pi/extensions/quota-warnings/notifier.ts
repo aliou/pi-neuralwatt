@@ -26,6 +26,12 @@ const OVERAGE_RATES_ANNUAL = {
   pro: 6.25,
   max: 5.83,
 } as const;
+const OVERAGE_RATES_QUARTERLY = {
+  basic: (OVERAGE_RATES_MONTHLY.basic * 2.75) / 3,
+  standard: (OVERAGE_RATES_MONTHLY.standard * 2.75) / 3,
+  pro: (OVERAGE_RATES_MONTHLY.pro * 2.75) / 3,
+  max: (OVERAGE_RATES_MONTHLY.max * 2.75) / 3,
+} as const;
 /** Pay-as-you-go, verified on portal.neuralwatt.com/pricing. */
 const OVERAGE_RATE_PER_KWH_UNSUBSCRIBED = 10;
 /** Unknown plan on a subscription: fall back to the Standard monthly rate. */
@@ -37,7 +43,10 @@ function resolveOverageRate(sub: NeuralwattQuotas["subscription"]): number {
   const table =
     sub.billing_interval === "year"
       ? OVERAGE_RATES_ANNUAL
-      : OVERAGE_RATES_MONTHLY;
+      : sub.billing_interval === "quarter" ||
+          sub.billing_interval === "quarterly"
+        ? OVERAGE_RATES_QUARTERLY
+        : OVERAGE_RATES_MONTHLY;
   return (
     (table as Record<string, number>)[plan] ??
     OVERAGE_RATE_PER_KWH_UNKNOWN_SUBSCRIBED

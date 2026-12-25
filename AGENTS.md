@@ -62,6 +62,7 @@ Usage totals (monthly/lifetime cost in USD) are deliberately not used as a thres
 ## Settings
 
 `/neuralwatt:settings` allows toggling:
+- **Preferred Flex tier** (`flex.preferredTier`) - Named tier selected by `/neuralwatt:flex` and `neuralwatt:flex:toggle`; both accept a per-toggle override
 - **Quota command** (`quotaCommand.enabled`) - Enable/disable `/neuralwatt:quota` execution
 - **Quota warnings** (`quotaWarnings.enabled`) - Enable/disable low quota notifications
 - **Free-energy warnings** (`quotaWarnings.freeEnergy.{enabled,warningPct}`) - Toggle and threshold for daily free-energy warnings
@@ -74,7 +75,7 @@ The built-in sub-bar integration was removed; it lives on as a standalone one-of
 
 The catalog is built from `/v1/models` at runtime by `src/models/catalog.ts`. `NEURALWATT_MODELS` in `public-models.ts` is the offline fallback for first start only.
 
-`catalog.ts` applies per-model overrides: chat-template compat for Qwen3.8. Flex pricing ships discounted in `/v1/models`; the fallback mirrors it via `costMultiplier: 0.65` per `-flex` variant. See `.agents/skills/neuralwatt-models/SKILL.md` for keeping the fallback in sync.
+`catalog.ts` applies per-model overrides: chat-template compat for Qwen3.8. Flex pricing ships discounted in `/v1/models`; the fallback mirrors it via `costMultiplier: 0.65` per `-flex` variant. Named `flex-10`/`flex-35`/`flex-50` variants are synthesized from each plain-Flex pair. Their history is interchangeable with the standard model, not with plain `-flex`; Chat Completions sends the standard ID plus `service_tier`, Messages sends the tier-suffixed ID, and `flex-50` uses a 61-minute timeout. Flex mode uses `flex.preferredTier` (default `flex-35`) when enabling a model. See `.agents/skills/neuralwatt-models/SKILL.md` for keeping the fallback in sync.
 
 When `provider.api` is `anthropic-messages`, the same canonical catalog is stamped at read time by `api/anthropic-messages.ts` (origin-root baseUrl because the Anthropic SDK appends `/v1/messages` itself, `forceAdaptiveThinking` compat, thinking map built by `buildAnthropicThinkingLevelMap` from the reasoning contract's `supported_efforts` + `effort_aliases`; aliases are needed here because vLLM's effort enum accepts only native values). Reasoning off is expressed as `chat_template_kwargs.enable_thinking=false` by that module's payload injector, because the vLLM-backed endpoint accepts but ignores `thinking:{type:"disabled"}`. The api is resolved at extension load from global settings and re-registered at session startup if trusted project settings select a different API; `/neuralwatt:settings` tells the user to run `/reload` after changing it.
 

@@ -1,13 +1,22 @@
-import type { Model, SimpleStreamOptions } from "@earendil-works/pi-ai";
+import type {
+  AssistantMessage,
+  Model,
+  SimpleStreamOptions,
+} from "@earendil-works/pi-ai";
 import { createAssistantMessageEventStream } from "@earendil-works/pi-ai";
+import { anthropicMessagesApi } from "@earendil-works/pi-ai/api/anthropic-messages.lazy";
 import { normalizeContext } from "@earendil-works/pi-ai/utils/transcript";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   NEURALWATT_BASE_URL,
   NEURALWATT_PROVIDER_ID,
   NEURALWATT_REQUEST_HEADERS,
 } from "../constants";
-import type { NeuralwattModel } from "../models/catalog";
+import {
+  buildNeuralwattProviderModels,
+  type NeuralwattChatModel,
+  type NeuralwattModel,
+} from "../models/catalog";
 import type { AnyStreamSimple } from "../stream-simple";
 import { createAnthropicMessagesApi } from "./anthropic-messages";
 
@@ -100,12 +109,54 @@ function captureStreamSimpleCall(options?: SimpleStreamOptions) {
     Promise.resolve(captured(body, fake.mock.calls[0]?.[0]));
 }
 
+function captureStreamSimpleOptions(
+  options?: SimpleStreamOptions,
+  modelId = "nw/static",
+) {
+  const fake = vi.fn<AnyStreamSimple>(() =>
+    createAssistantMessageEventStream(),
+  );
+  createAnthropicMessagesApi({ streamSimple: fake }).streamSimple(
+    { id: modelId } as Model<string>,
+    normalizeContext({ messages: [] }),
+    options,
+  );
+  return fake.mock.calls[0]?.[2];
+}
+
 interface TestBody {
   thinking?: { type: string; display?: string };
   output_config?: { effort: string };
   chat_template_kwargs?: Record<string, unknown>;
   [key: string]: unknown;
 }
+
+const originalFetch = globalThis.fetch;
+
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+  vi.restoreAllMocks();
+});
+
+function makeSseResponse(events: string[]): Response {
+  const body = events.map((event) => `data: ${event}\n\n`).join("");
+  return new Response(body, {
+    status: 200,
+    headers: { "Content-Type": "text/event-stream" },
+  });
+}
+
+describe("named flex tiers", () => {
+  it("extends only the flex-50 timeout beyond its wait ceiling", () => {
+    expect(
+      captureStreamSimpleOptions(undefined, "glm-5.3-flex-50")?.timeoutMs,
+    ).toBe(3_660_000);
+    expect(
+      captureStreamSimpleOptions(undefined, "glm-5.3-flex-10")?.timeoutMs,
+    ).toBeUndefined();
+    expect(captureStreamSimpleOptions()?.timeoutMs).toBeUndefined();
+  });
+});
 
 describe("reasoning injector", () => {
   it("passes positive efforts and adaptive thinking through", async () => {
@@ -174,5 +225,117 @@ describe("reasoning injector", () => {
     const result = response as TestBody;
     expect(upstream).toHaveBeenCalledOnce();
     expect(result.chat_template_kwargs).toEqual({ enable_thinking: false });
+  });
+
+  it("preserves prior thinking when switching from a standard model to its flex alias", async () => {
+    const catalog = buildNeuralwattProviderModels();
+    const standard = catalog.find((model) => model.id === "glm-5.3");
+    const flex = catalog.find((model) => model.id === "glm-5.3-flex-10");
+    if (!standard || !flex)
+      throw new Error("GLM models missing from the fallback catalog");
+    const [standardModel, flexModel] = createAnthropicMessagesApi().stampModels(
+      [standard as NeuralwattChatModel, flex as NeuralwattChatModel],
+    );
+
+    const turn1: AssistantMessage = {
+      role: "assistant",
+      api: standardModel.api,
+      provider: standardModel.provider,
+      model: standardModel.id,
+      stopReason: "stop",
+      usage: {
+        input: 1,
+        output: 1,
+        cacheRead: 0,
+        cacheWrite: 0,
+        totalTokens: 2,
+        cost: {
+          input: 0,
+          output: 0,
+          cacheRead: 0,
+          cacheWrite: 0,
+          total: 0,
+        },
+      },
+      content: [
+        {
+          type: "thinking",
+          thinking: "Reasoning shared by the standard and flex models.",
+          thinkingSignature: "signature",
+        },
+        { type: "text", text: "ok" },
+      ],
+      timestamp: 1,
+    };
+
+    const context = normalizeContext({
+      messages: [
+        { role: "user", content: "Think briefly.", timestamp: 0 },
+        turn1,
+        { role: "user", content: "Reply with done.", timestamp: 2 },
+      ],
+    });
+
+    let capturedBody: Record<string, unknown> | undefined;
+    globalThis.fetch = vi.fn(
+      async (_input: RequestInfo | URL, init?: RequestInit) => {
+        capturedBody = JSON.parse(String(init?.body));
+        return makeSseResponse([
+          JSON.stringify({
+            type: "message_start",
+            message: {
+              id: "msg_x",
+              type: "message",
+              role: "assistant",
+              model: flexModel.id,
+              content: [],
+              stop_reason: null,
+              stop_sequence: null,
+              usage: { input_tokens: 1, output_tokens: 0 },
+            },
+          }),
+          JSON.stringify({
+            type: "content_block_start",
+            index: 0,
+            content_block: { type: "text", text: "" },
+          }),
+          JSON.stringify({
+            type: "content_block_delta",
+            index: 0,
+            delta: { type: "text_delta", text: "done" },
+          }),
+          JSON.stringify({ type: "content_block_stop", index: 0 }),
+          JSON.stringify({
+            type: "message_delta",
+            delta: { stop_reason: "end_turn", stop_sequence: null },
+            usage: { output_tokens: 1 },
+          }),
+          JSON.stringify({ type: "message_stop" }),
+        ]);
+      },
+    ) as never;
+
+    const stream = createAnthropicMessagesApi({
+      upstream: anthropicMessagesApi(),
+    }).streamSimple(flexModel, context, {
+      apiKey: "test-key",
+      reasoning: "low",
+    });
+    await stream.result();
+
+    expect(capturedBody?.model).toBe("glm-5.3-flex-10");
+    expect(capturedBody?.service_tier).toBeUndefined();
+    const messages = capturedBody?.messages as Array<Record<string, unknown>>;
+    expect(messages[1]).toEqual({
+      role: "assistant",
+      content: [
+        {
+          type: "thinking",
+          thinking: "Reasoning shared by the standard and flex models.",
+          signature: "signature",
+        },
+        { type: "text", text: "ok" },
+      ],
+    });
   });
 });

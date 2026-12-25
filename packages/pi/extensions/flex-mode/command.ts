@@ -1,11 +1,25 @@
+import { isNamedFlexTier, type NamedFlexTier } from "@aliou/pi-neuralwatt-core";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { toggleFlexMode } from "./flex-mode";
 
-export function registerFlexModeCommand(pi: ExtensionAPI): void {
+export function registerFlexModeCommand(
+  pi: ExtensionAPI,
+  getPreferredTier: () => NamedFlexTier,
+): void {
   pi.registerCommand("neuralwatt:flex", {
-    description: "Toggle the Neuralwatt flex variant of the current model",
-    handler: async (_args, ctx) => {
-      const result = await toggleFlexMode(pi, ctx);
+    description:
+      "Toggle Flex mode; optionally pass flex-10, flex-35, or flex-50",
+    handler: async (args, ctx) => {
+      const value = args.trim();
+      if (value && !isNamedFlexTier(value)) {
+        ctx.ui.notify(
+          "Neuralwatt: flex tier must be flex-10, flex-35, or flex-50",
+          "error",
+        );
+        return;
+      }
+      const tier = value && isNamedFlexTier(value) ? value : undefined;
+      const result = await toggleFlexMode(pi, ctx, getPreferredTier(), tier);
       switch (result.status) {
         case "toggled":
           ctx.ui.notify(

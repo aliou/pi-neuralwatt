@@ -4,6 +4,9 @@ import type { ResolvedNeuralwattConfig } from "./types";
 export const NEURALWATT_API_BASE_URL = NEURALWATT_BASE_URL;
 
 export const DEFAULT_CONFIG: ResolvedNeuralwattConfig = {
+  flex: {
+    preferredTier: "flex-35",
+  },
   quotaCommand: {
     enabled: true,
   },

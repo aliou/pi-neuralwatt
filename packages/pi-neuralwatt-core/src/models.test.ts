@@ -1,3 +1,5 @@
+import type { AssistantMessage } from "@earendil-works/pi-ai";
+import { normalizeContext } from "@earendil-works/pi-ai/utils/transcript";
 import { describe, expect, it } from "vitest";
 import { NEURALWATT_CLASSIFIERS, NEURALWATT_MODELS } from "./models";
 import {
@@ -7,9 +9,12 @@ import {
   resolveMaxTokens,
 } from "./models/build";
 import {
+  buildNeuralwattProviderModels,
   buildNeuralwattProviderModelsFromApi,
+  buildNeuralwattProviderModelsFromStore,
   type NeuralwattChatModel,
 } from "./models/catalog";
+import { preserveNamedFlexReasoning } from "./models/flex-tiers";
 
 describe("Neuralwatt models", () => {
   it("should never allow more output tokens than context", () => {
@@ -71,6 +76,66 @@ describe("Neuralwatt models", () => {
     }
   });
 
+  it("adds named tiers for every standard and ordinary flex pair", () => {
+    const models = buildNeuralwattProviderModels();
+    const byId = new Map(
+      models
+        .filter((model): model is NeuralwattChatModel => !("type" in model))
+        .map((model) => [model.id, model]),
+    );
+    const standards = NEURALWATT_MODELS.filter(
+      (model) =>
+        !model.id.endsWith("-flex") &&
+        NEURALWATT_MODELS.some((flex) => flex.id === `${model.id}-flex`),
+    );
+
+    for (const standard of standards) {
+      for (const [tier, multiplier] of [
+        ["flex-10", 0.9],
+        ["flex-35", 0.65],
+        ["flex-50", 0.5],
+      ] as const) {
+        const model = byId.get(`${standard.id}-${tier}`);
+        expect(model, `${standard.id}-${tier}`).toBeDefined();
+        expect(model?.cost.input).toBe(
+          Number((standard.cost.input * multiplier).toFixed(6)),
+        );
+        expect(model?.cost.output).toBe(
+          Number((standard.cost.output * multiplier).toFixed(6)),
+        );
+        expect(model?.thinkingLevelMap).toEqual(standard.thinkingLevelMap);
+      }
+    }
+  });
+
+  it("keeps API-provided named tiers authoritative", () => {
+    const standard = NEURALWATT_MODELS.find(
+      (model) => model.id === "kimi-k3.1-pro",
+    );
+    const flex = NEURALWATT_MODELS.find(
+      (model) => model.id === "kimi-k3.1-pro-flex",
+    );
+    if (!standard || !flex) throw new Error("missing flex test fixture");
+    const apiTier = {
+      ...standard,
+      id: "kimi-k3.1-pro-flex-50",
+      name: "API named tier",
+      cost: { input: 0.9, output: 4.5, cacheRead: 0.09, cacheWrite: 0 },
+    };
+
+    const models = buildNeuralwattProviderModelsFromStore([
+      standard,
+      flex,
+      apiTier,
+    ]);
+    expect(
+      models.filter((model) => model.id === "kimi-k3.1-pro-flex-50"),
+    ).toHaveLength(1);
+    expect(
+      models.find((model) => model.id === "kimi-k3.1-pro-flex-50"),
+    ).toEqual(apiTier);
+  });
+
   it("should have well-formed classifiers", () => {
     const ids = NEURALWATT_CLASSIFIERS.map((m) => m.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -89,6 +154,97 @@ describe("Neuralwatt models", () => {
       expect(model).not.toHaveProperty("maxTokens");
       expect(model).not.toHaveProperty("compat");
     }
+  });
+});
+
+describe("named flex reasoning history", () => {
+  const assistant: AssistantMessage = {
+    role: "assistant",
+    api: "openai-completions",
+    provider: "neuralwatt",
+    model: "glm-5.3",
+    stopReason: "stop",
+    usage: {
+      input: 1,
+      output: 1,
+      cacheRead: 0,
+      cacheWrite: 0,
+      totalTokens: 2,
+      cost: {
+        input: 0,
+        output: 0,
+        cacheRead: 0,
+        cacheWrite: 0,
+        total: 0,
+      },
+    },
+    content: [
+      {
+        type: "thinking",
+        thinking: "signed reasoning",
+        thinkingSignature: "reasoning",
+      },
+    ],
+    timestamp: 1,
+  };
+
+  it("maps equivalent standard and named-tier turns to the selected model", () => {
+    const context = normalizeContext({ messages: [assistant] });
+    const selected = {
+      id: "glm-5.3-flex-10",
+      provider: "neuralwatt",
+      api: "openai-completions",
+    };
+    const preserved = preserveNamedFlexReasoning(context, selected);
+    expect(preserved.messages[0]).toMatchObject({ model: selected.id });
+    expect(preserved.messages[0]).toMatchObject({
+      content: assistant.content,
+    });
+    expect(context.messages[0]).toMatchObject({ model: "glm-5.3" });
+  });
+
+  it("maps unqualified history to a provider-qualified named tier", () => {
+    const context = normalizeContext({ messages: [assistant] });
+    const selected = {
+      id: "neuralwatt/glm-5.3-flex-10",
+      provider: "neuralwatt",
+      api: "openai-completions",
+    };
+    const preserved = preserveNamedFlexReasoning(context, selected);
+    expect(preserved.messages[0]).toMatchObject({ model: selected.id });
+  });
+
+  it("maps named-tier history back to the standard model", () => {
+    const named = { ...assistant, model: "glm-5.3-flex-50" };
+    const context = normalizeContext({ messages: [named] });
+    const preserved = preserveNamedFlexReasoning(context, {
+      id: "glm-5.3",
+      provider: "neuralwatt",
+      api: "openai-completions",
+    });
+    expect(preserved.messages[0]).toMatchObject({ model: "glm-5.3" });
+  });
+
+  it("does not equate unrelated provider-qualified model IDs", () => {
+    const other = { ...assistant, model: "other/glm-5.3" };
+    const context = normalizeContext({ messages: [other] });
+    const preserved = preserveNamedFlexReasoning(context, {
+      id: "neuralwatt/glm-5.3-flex-10",
+      provider: "neuralwatt",
+      api: "openai-completions",
+    });
+    expect(preserved).toBe(context);
+  });
+
+  it("does not equate ordinary flex with named tiers", () => {
+    const ordinary = { ...assistant, model: "glm-5.3-flex" };
+    const context = normalizeContext({ messages: [ordinary] });
+    const preserved = preserveNamedFlexReasoning(context, {
+      id: "glm-5.3-flex-10",
+      provider: "neuralwatt",
+      api: "openai-completions",
+    });
+    expect(preserved).toBe(context);
   });
 });
 
@@ -276,6 +432,7 @@ describe("buildThinkingLevelMap", () => {
     const map = buildThinkingLevelMap({
       supported_efforts: ["max", "high", "none"],
       mandatory: false,
+      effort_aliases: {},
     });
     expect(map).toEqual({
       off: "none",
@@ -292,12 +449,14 @@ describe("buildThinkingLevelMap", () => {
     const notMandatory: NeuralwattReasoningMapSource = {
       supported_efforts: ["high", "none"],
       mandatory: false,
+      effort_aliases: {},
     };
     expect(buildThinkingLevelMap(notMandatory).off).toBe("none");
 
     const mandatory: NeuralwattReasoningMapSource = {
       supported_efforts: ["high", "none"],
       mandatory: true,
+      effort_aliases: {},
     };
     expect(buildThinkingLevelMap(mandatory).off).toBeNull();
   });
@@ -306,6 +465,7 @@ describe("buildThinkingLevelMap", () => {
     const map = buildThinkingLevelMap({
       supported_efforts: [],
       mandatory: false,
+      effort_aliases: {},
     } as NeuralwattReasoningMapSource);
     for (const level of all) {
       expect(map[level === "none" ? "off" : level]).toBeNull();
@@ -377,6 +537,7 @@ describe("buildAnthropicThinkingLevelMap", () => {
     const map = buildAnthropicThinkingLevelMap({
       supported_efforts: ["max", "high", "low", "none"],
       mandatory: true,
+      effort_aliases: {},
     });
     expect(map.off).toBeNull();
     expect(map.low).toBe("low");
@@ -386,6 +547,7 @@ describe("buildAnthropicThinkingLevelMap", () => {
     const map = buildAnthropicThinkingLevelMap({
       supported_efforts: ["high", "none"],
       mandatory: false,
+      effort_aliases: {},
     });
     expect(map).toEqual({
       off: "none",

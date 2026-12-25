@@ -8,6 +8,7 @@ export default async function (pi: ExtensionAPI) {
   await configLoader.load();
   bindProjectConfig(pi, configLoader);
 
-  registerFlexModeCommand(pi);
-  registerFlexModeToggle(pi);
+  const getPreferredTier = () => configLoader.getConfig().flex.preferredTier;
+  registerFlexModeCommand(pi, getPreferredTier);
+  registerFlexModeToggle(pi, getPreferredTier);
 }

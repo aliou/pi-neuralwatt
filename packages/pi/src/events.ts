@@ -1,4 +1,5 @@
 import type { NeuralwattQuotas } from "@aliou/neuralwatt-client";
+import type { NamedFlexTier } from "@aliou/pi-neuralwatt-core";
 import type { ResolvedNeuralwattConfig } from "./config";
 
 export type NeuralwattFeatureId = "quotaCommand" | "quotaWarnings";
@@ -22,6 +23,7 @@ export const NEURALWATT_FLEX_TOGGLE_EVENT = "neuralwatt:flex:toggle" as const;
 
 export interface NeuralwattFlexTogglePayload {
   enabled: boolean;
+  tier?: NamedFlexTier;
   respond?(result: { enabled: boolean }): void;
 }
 

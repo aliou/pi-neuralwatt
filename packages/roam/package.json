@@ -1,6 +1,6 @@
 {
   "name": "@aliou/pi-roam-neuralwatt",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "description": "Neuralwatt model provider for Pi Roam",
   "license": "MIT",
   "type": "module",

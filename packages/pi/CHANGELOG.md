@@ -1,5 +1,19 @@
 # @aliou/pi-extension-template
 
+## 0.24.0
+
+### Minor Changes
+
+- 0a94986: Add selectable `flex-10`, `flex-35`, and `flex-50` models with reasoning-preserving tier switches and API-specific request routing. Configure the preferred tier used by Flex mode, or override it per toggle through `/neuralwatt:flex` and the `neuralwatt:flex:toggle` event.
+
+### Patch Changes
+
+- 174b4d7: Sync models for offline use (when not using `PI_OFFLINE=1`, models are synced live from the provider endpoint):
+  
+  - Removed `deepseek-ai/DeepSeek-V4.1-Flash-kestrel-1017` (no longer exposed by the API)
+- @aliou/neuralwatt-client@0.24.0
+  - @aliou/pi-neuralwatt-provider@0.24.0
+
 ## 0.23.0
 
 ### Patch Changes

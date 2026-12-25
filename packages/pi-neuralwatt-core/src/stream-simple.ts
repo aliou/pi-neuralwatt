@@ -19,7 +19,7 @@ import type {
 import { NEURALWATT_BASE_URL } from "./constants";
 import {
   type NeuralwattRateLimitInfo,
-  parseRateLimitHeaders,
+  parseRateLimitError,
 } from "./rate-limit-error";
 import { readQuotaCommentsFromTee } from "./sse-quotas";
 
@@ -82,8 +82,12 @@ export function wrapNeuralwattStreamSimple(
       if (!isProviderStreamUrl(input, providerOrigin)) return response;
 
       if (response.status === 429) {
+        const body = await response
+          .clone()
+          .json()
+          .catch(() => undefined);
         callbacks.onRateLimit(
-          parseRateLimitHeaders(headersToRecord(response.headers)),
+          parseRateLimitError(body, headersToRecord(response.headers)),
         );
         return response;
       }

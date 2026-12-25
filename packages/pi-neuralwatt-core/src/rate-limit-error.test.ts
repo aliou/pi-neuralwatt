@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { NeuralwattRateLimitInfo } from "./rate-limit-error";
 import {
   normalizeNeuralwattRateLimitError,
+  parseRateLimitError,
   parseRateLimitHeaders,
 } from "./rate-limit-error";
 
@@ -104,6 +105,16 @@ describe("parseRateLimitHeaders", () => {
     });
   });
 
+  it("recognizes non-retryable cold-prefill rejections", () => {
+    const result = parseRateLimitHeaders({ "x-should-retry": "false" });
+
+    expect(result).toEqual({
+      layer: "unknown",
+      retryable: false,
+      detail: "The server marked this rate-limited request as non-retryable.",
+    });
+  });
+
   it("is case-insensitive for header names", () => {
     const result = parseRateLimitHeaders({
       "retry-after": "5",
@@ -123,6 +134,66 @@ describe("parseRateLimitHeaders", () => {
 
     expect(result?.layer).toBe("concurrent");
     expect(result?.detail).toContain("?/? active");
+  });
+});
+
+describe("parseRateLimitError", () => {
+  it("preserves the server's non-retryable error message", () => {
+    const result = parseRateLimitError(
+      {
+        error: {
+          code: "tpm_uncached_request_too_large",
+          message:
+            "This request has 211968 uncached prompt tokens and the limit is 75000. Send a shorter prompt.",
+          retryable: false,
+        },
+      },
+      { "x-should-retry": "false" },
+    );
+
+    expect(result).toEqual({
+      layer: "tpm",
+      retryable: false,
+      detail:
+        "This request has 211968 uncached prompt tokens and the limit is 75000. Send a shorter prompt.",
+    });
+  });
+
+  it("preserves other non-retryable messages without cold-prefill advice", () => {
+    const result = parseRateLimitError(
+      {
+        error: {
+          code: "request_not_retryable",
+          message: "Change the request.",
+          retryable: false,
+        },
+      },
+      { "x-should-retry": "false" },
+    );
+
+    expect(result).toEqual({
+      layer: "unknown",
+      retryable: false,
+      detail: "Change the request.",
+    });
+  });
+
+  it("keeps header details for retryable errors", () => {
+    const result = parseRateLimitError(
+      { error: { code: "concurrent_budget_exceeded", retryable: true } },
+      {
+        "X-Concurrent-Limit-Dimension": "model",
+        "X-Concurrent-Limit-Active": "3",
+        "X-Concurrent-Limit-Max": "2",
+      },
+    );
+
+    expect(result?.layer).toBe("concurrent");
+    expect(result?.retryable).toBeUndefined();
+  });
+
+  it("returns undefined for an unrelated response", () => {
+    expect(parseRateLimitError(undefined, {})).toBeUndefined();
   });
 });
 
@@ -192,6 +263,18 @@ describe("normalizeNeuralwattRateLimitError", () => {
     const result = normalizeNeuralwattRateLimitError(baseMessage, info);
     expect(result.errorMessage).toContain("Requests per minute exceeded");
     expect(result.errorMessage).toContain("Retry-After: 30s.");
+  });
+
+  it("does not recommend retrying a non-retryable rejection", () => {
+    const result = normalizeNeuralwattRateLimitError(baseMessage, {
+      layer: "tpm",
+      retryable: false,
+      detail: "Send a shorter prompt. Retrying will not help.",
+    });
+
+    expect(result.errorMessage).toBe(
+      "429 rate limit: Send a shorter prompt. Retrying will not help.",
+    );
   });
 
   it("preserves other message properties", () => {

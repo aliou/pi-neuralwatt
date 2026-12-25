@@ -19,6 +19,7 @@ export interface NeuralwattRateLimitInfo {
   layer: "concurrent" | "tpm" | "admission" | "rpm" | "unknown";
   /** Seconds the server recommends waiting before retrying */
   retryAfter?: number;
+  retryable?: false;
   /** Human-readable details (varies per layer) */
   detail: string;
 }
@@ -48,6 +49,14 @@ export function parseRateLimitHeaders(
   const retryAfter = retryAfterRaw
     ? Number.parseInt(retryAfterRaw, 10)
     : undefined;
+
+  if (getHeader(headers, "x-should-retry") === "false") {
+    return {
+      layer: "unknown",
+      retryable: false,
+      detail: "The server marked this rate-limited request as non-retryable.",
+    };
+  }
 
   // 1. Concurrent-request limit
   const concurrentDimension = getHeader(
@@ -111,11 +120,47 @@ export function parseRateLimitHeaders(
   return undefined;
 }
 
+export function parseRateLimitError(
+  body: unknown,
+  headers: Record<string, string>,
+): NeuralwattRateLimitInfo | undefined {
+  const headerInfo = parseRateLimitHeaders(headers);
+  if (!body || typeof body !== "object" || !("error" in body)) {
+    return headerInfo;
+  }
+  const error = body.error;
+  if (!error || typeof error !== "object") return headerInfo;
+
+  const code = "code" in error ? error.code : undefined;
+  const retryable = "retryable" in error ? error.retryable : undefined;
+  if (code !== "tpm_uncached_request_too_large" && retryable !== false) {
+    return headerInfo;
+  }
+
+  const message = "message" in error ? error.message : undefined;
+  return {
+    layer:
+      code === "tpm_uncached_request_too_large"
+        ? "tpm"
+        : (headerInfo?.layer ?? "unknown"),
+    retryable: false,
+    detail:
+      typeof message === "string" && message.length > 0
+        ? message
+        : (headerInfo?.detail ??
+          "The server marked this rate-limited request as non-retryable."),
+  };
+}
+
 /**
  * Build a user-facing error message from a NeuralwattRateLimitInfo.
  */
 function formatRateLimitError(info: NeuralwattRateLimitInfo): string {
   const parts = [info.detail];
+
+  if (info.retryable === false) {
+    return `429 rate limit: ${parts.join(" ")}`;
+  }
 
   if (info.retryAfter !== undefined && info.retryAfter > 0) {
     if (info.retryAfter < 60) {

@@ -262,6 +262,28 @@ describe("computeOverageProgress", () => {
     expect(p.costUsd).toBeCloseTo(6.67, 4);
   });
 
+  it.each(["quarter", "quarterly"])(
+    "subscribed: standard plan on a %s interval uses the quarterly rate",
+    (billingInterval) => {
+      const quotas = baseQuotas({
+        subscription: {
+          ...subFixture(),
+          plan: "standard",
+          billing_interval: billingInterval,
+          kwh_included: 16,
+          kwh_used: 17,
+          kwh_remaining: 0,
+          in_overage: true,
+        },
+      });
+
+      const p = computeOverageProgress(quotas);
+
+      expect(p.rate).toBeCloseTo((8 * 2.75) / 3, 8);
+      expect(p.costUsd).toBeCloseTo((8 * 2.75) / 3, 8);
+    },
+  );
+
   it("subscribed: unknown plan falls back to the Standard monthly rate", () => {
     const quotas = baseQuotas({
       subscription: {

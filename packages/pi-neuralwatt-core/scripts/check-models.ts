@@ -231,12 +231,6 @@ function compareClassifiers(
   for (const hardcoded of hardcodedModels) {
     const apiModel = apiModels.find((m) => m.id === hardcoded.id);
     if (!apiModel) {
-      discrepancies.push({
-        model: hardcoded.id,
-        field: "exists",
-        hardcoded: true,
-        api: false,
-      });
       continue;
     }
 

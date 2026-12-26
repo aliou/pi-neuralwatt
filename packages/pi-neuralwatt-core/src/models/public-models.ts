@@ -210,6 +210,14 @@ const FAMILIES: [NeuralwattModelFamily, NeuralwattVariantSpec[]][] = [
         maxOutputTokens: 16384,
         reasoning: true,
       },
+      {
+        id: "gemma-4-31b-flex",
+        name: "Gemma 4 31B (flex)",
+        contextWindow: 262128,
+        maxOutputTokens: 16384,
+        reasoning: true,
+        costMultiplier: 0.65,
+      },
     ],
   ],
   [

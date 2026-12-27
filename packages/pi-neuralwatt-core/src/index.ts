@@ -14,6 +14,7 @@ export {
   provenanceRequestHeaders,
   withProvenanceHeaders,
 } from "./headers";
+export { isLoopStopRepetitionEvent } from "./loop-stop";
 export {
   buildNeuralwattProviderModels,
   buildNeuralwattProviderModelsFromApi,

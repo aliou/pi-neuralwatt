@@ -3,6 +3,7 @@ import { fetchNeuralwattModels, fetchQuotas } from "@aliou/neuralwatt-client";
 import {
   buildNeuralwattProviderModels,
   createNeuralwattProvider,
+  isLoopStopRepetitionEvent,
   type NeuralwattRateLimitInfo,
   type NeuralwattStreamCallbacks,
   normalizeNeuralwattRateLimitError,
@@ -189,6 +190,23 @@ export default async function (pi: ExtensionAPI) {
   }
 
   let currentModelRegistry: ModelRegistry | undefined;
+
+  let loopStopWarnedThisTurn = false;
+
+  pi.on("turn_start", () => {
+    loopStopWarnedThisTurn = false;
+  });
+
+  pi.on("provider_stream_event", (event, ctx) => {
+    if (event.provider !== "neuralwatt") return;
+    if (loopStopWarnedThisTurn) return;
+    if (!isLoopStopRepetitionEvent(event.data)) return;
+    loopStopWarnedThisTurn = true;
+    ctx.ui.notify(
+      "Neuralwatt stopped a repetitive response early; the response may be incomplete.",
+      "warning",
+    );
+  });
 
   pi.on("message_end", (event, ctx) => {
     // Rewrite rate-limit errors with layer-specific details

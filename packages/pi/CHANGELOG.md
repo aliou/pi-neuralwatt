@@ -1,5 +1,16 @@
 # @aliou/pi-extension-template
 
+## 0.24.1
+
+### Patch Changes
+
+- 190d4b2: Sync the offline fallback models with the live Neuralwatt API.
+  
+  - Added `gemma-4-31b-flex` (Gemma 4 31B (flex))
+  - `deepseek-v4.1-flash` and `nw-flash` gained a native `minimal` reasoning effort; only `medium` is aliased upstream, onto `low`
+- @aliou/neuralwatt-client@0.24.1
+  - @aliou/pi-neuralwatt-provider@0.24.1
+
 ## 0.24.0
 
 ### Minor Changes

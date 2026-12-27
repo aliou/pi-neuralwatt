@@ -19,14 +19,15 @@ import {
 // check against the live catalog.
 
 // DeepSeek. V4.1 Flash is vision-capable, unlike V4 Flash, and admits
-// reasoning levels up to `xhigh`. Not mandatory (off defaults).
+// reasoning levels up to `xhigh` plus a native `minimal`. Not mandatory (off
+// defaults). Only `medium` is aliased upstream, onto `low`.
 const DEEPSEEK_V4_1_FLASH: NeuralwattModelFamily = {
   cost: { input: 0.15, output: 0.6, cacheRead: 0.015 },
   vision: true,
   reasoningMetadata: {
-    supported_efforts: ["max", "xhigh", "high", "low", "none"],
+    supported_efforts: ["max", "xhigh", "high", "low", "minimal", "none"],
     mandatory: false,
-    effort_aliases: { medium: "high", minimal: "low" },
+    effort_aliases: { medium: "low" },
   },
 };
 
@@ -128,9 +129,9 @@ const NW_FLASH: NeuralwattModelFamily = {
   cost: { input: 0.15, output: 0.6, cacheRead: 0.015 },
   vision: true,
   reasoningMetadata: {
-    supported_efforts: ["max", "xhigh", "high", "low", "none"],
+    supported_efforts: ["max", "xhigh", "high", "low", "minimal", "none"],
     mandatory: false,
-    effort_aliases: { medium: "high", minimal: "low" },
+    effort_aliases: { medium: "low" },
   },
 };
 

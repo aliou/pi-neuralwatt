@@ -42,11 +42,14 @@ Use these in order:
 
 1. Neuralwatt models endpoint: `https://api.neuralwatt.com/v1/models`
 2. Drift reported by `pnpm check:models` (runs in `packages/pi-neuralwatt-core`) (`packages/pi-neuralwatt-core/scripts/check-models.ts`)
-3. Neuralwatt portal pages:
+3. Neuralwatt changelog JSON Feed: `https://portal.neuralwatt.com/changelog.json` (human page: `https://portal.neuralwatt.com/changelog`). Announces model additions, alias moves, deprecations, pricing, and API behavior changes before or as they land. Cross-check an announcement against `/v1/models` and a live call before acting on it — announced dates can pass without the change shipping.
+4. Neuralwatt portal pages:
    - `https://docs.neuralwatt.com/api/models.md`
    - `https://docs.neuralwatt.com/billing/faq.md`
-4. Neuralwatt runtime behavior via direct `chat/completions` calls when needed
-5. Existing fallback definitions for fields the live sources do not expose
+5. Neuralwatt runtime behavior via direct `chat/completions` calls when needed
+6. Existing fallback definitions for fields the live sources do not expose
+
+Status and availability: `https://neuralwatt.betteruptime.com` is the human status page (no machine JSON API); `https://api.neuralwatt.com/health` is the machine health probe. A model answering `503` ("All servers for model ... are currently unavailable") is a capacity incident, not removal — recheck later before deleting it from the fallback. Classifier aliases can also disappear from the `/v1/models` listing while still served on `/v1/systemone`; see the classifier comparison in `scripts/check-models.ts`.
 
 ## Required workflow
 
@@ -240,7 +243,7 @@ When model metadata changed:
    "@aliou/pi-neuralwatt": patch
    ---
 
-   Sync models for offline use (when not using `PI_OFFLINE=1`, models are synced live from the provider endpoint):
+   Sync the offline fallback models with the live Neuralwatt API.
 
    - Added `nw-decision` (Neuralwatt Decision)
    ```

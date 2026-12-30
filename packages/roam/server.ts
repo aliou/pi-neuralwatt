@@ -88,6 +88,7 @@ export default defineFacet((host, self) => {
 						baseUrl,
 						api: args.api ?? data.settings.value.api,
 						attribution: args.attribution ?? data.settings.value.attribution,
+						preferredFlexTier: args.preferredFlexTier ?? data.settings.value.preferredFlexTier,
 					};
 					await data.setSettings({ settings: next }, ctx);
 					return data.settings.value;
@@ -130,6 +131,7 @@ export default defineFacet((host, self) => {
 				baseUrl: input.baseUrl,
 				api: input.api ?? DEFAULT_SETTINGS.api,
 				attribution: input.attribution ?? DEFAULT_SETTINGS.attribution,
+				preferredFlexTier: input.preferredFlexTier ?? DEFAULT_SETTINGS.preferredFlexTier,
 			};
 			const store = await ctx.get(NeuralwattStore, {});
 			const existing = await store.row({ thing }, ctx);

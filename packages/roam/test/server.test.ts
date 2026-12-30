@@ -131,4 +131,37 @@ async function setup(t: TestContext): Promise<ModelProviderUnderTest> {
 
 describe("the neuralwatt provider kind", () => {
 	modelProviderCases("Neuralwatt", (t) => setup(t));
+
+	it("defaults the preferred Flex tier and changes it with its settings", async (t) => {
+		const under = await setup(t);
+		type Ref = {
+			readonly settings: { readonly value: { readonly preferredFlexTier: string } };
+			readonly setSettings: (args: { readonly preferredFlexTier?: string }, ctx: typeof context) => Promise<unknown>;
+		};
+		const holding = async (who: PagePerson, fn: (ref: Ref) => Promise<unknown>): Promise<void> =>
+			under.host.root(
+				async (ctx) => {
+					const ref = (await ctx.get(
+						under.Kind.contract,
+						{ workspace: under.workspace, thing: under.provider },
+						{
+							readyTimeout: 2000,
+						},
+					)) as unknown as Ref;
+					await fn(ref);
+				},
+				context,
+				{ principal: who },
+			);
+		const tierOf = async () => {
+			let value: string | undefined;
+			await holding(under.maker, async (ref) => {
+				value = ref.settings.value.preferredFlexTier;
+			});
+			return value;
+		};
+		assert.equal(await tierOf(), "flex-35");
+		await holding(under.maker, async (ref) => ref.setSettings({ preferredFlexTier: "flex-50" }, context));
+		assert.equal(await tierOf(), "flex-50");
+	});
 });

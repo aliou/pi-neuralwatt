@@ -18,6 +18,8 @@ Install from Roam's **Plugins → Add plugin** with
 - **Attribution headers** — send `Referer` and `X-NW-Conversation-ID`
   with each request, so usage is attributed in Neuralwatt's dashboard.
   Per provider, on by default.
+- **Preferred Flex tier** — the flex variant the **Toggle Flex**
+  command switches to. Per provider, `flex-35` by default.
 - **Advanced** — the API base URL (for gateways and proxies; it receives
   the API key and is probed before it is saved) and the request surface
   (OpenAI-compatible or Anthropic-compatible).

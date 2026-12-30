@@ -12,21 +12,26 @@ import { neuralwattPlugin } from "./plugin.ts";
 export const NEURALWATT_PROVIDER_TYPE = "neuralwatt" as unknown as ProviderTypeId;
 export const NEURALWATT_APIS = ["openai-completions", "anthropic-messages"] as const;
 export type NeuralwattPluginApi = (typeof NEURALWATT_APIS)[number];
+export const FLEX_TIERS = ["flex-10", "flex-35", "flex-50"] as const;
+export type PreferredFlexTier = (typeof FLEX_TIERS)[number];
 
 export const Settings = obj({
 	baseUrl: opt(str({ min: 1, max: 2000 })),
 	api: union(NEURALWATT_APIS.map((api) => lit(api))),
 	attribution: bool(),
+	preferredFlexTier: union(FLEX_TIERS.map((tier) => lit(tier))),
 });
 export type Settings = {
 	readonly baseUrl?: string;
 	readonly api: NeuralwattPluginApi;
 	readonly attribution: boolean;
+	readonly preferredFlexTier: PreferredFlexTier;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
 	api: "openai-completions",
 	attribution: true,
+	preferredFlexTier: "flex-35",
 };
 
 export type NeuralwattModelDefinition = Record<string, unknown> & {
@@ -47,6 +52,7 @@ export const SetSettingsArgs = obj({
 	baseUrl: opt(union([str({ min: 1, max: 2000 }), nul()])),
 	api: opt(union(NEURALWATT_APIS.map((api) => lit(api)))),
 	attribution: opt(bool()),
+	preferredFlexTier: opt(union(FLEX_TIERS.map((tier) => lit(tier)))),
 });
 
 export const CatalogState = union([
@@ -89,5 +95,6 @@ export const NeuralwattProviderKind = neuralwattPlugin.thing("provider", {
 		baseUrl: opt(str({ min: 1, max: 2000 })),
 		api: opt(union(NEURALWATT_APIS.map((api) => lit(api)))),
 		attribution: opt(bool()),
+		preferredFlexTier: opt(union(FLEX_TIERS.map((tier) => lit(tier)))),
 	}),
 });

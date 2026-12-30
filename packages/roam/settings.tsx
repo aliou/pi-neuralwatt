@@ -19,7 +19,13 @@ import {
 import { ModelsRefreshedRow, ModelsRow } from "@earendil-works/pi-roam/v1/web/providers";
 import { SignInForm } from "@earendil-works/pi-roam/v1/web/auth";
 import { useState } from "react";
-import { type NeuralwattPluginApi, NEURALWATT_APIS, NeuralwattProviderKind } from "./contract.ts";
+import {
+	type NeuralwattPluginApi,
+	FLEX_TIERS,
+	NEURALWATT_APIS,
+	type PreferredFlexTier,
+	NeuralwattProviderKind,
+} from "./contract.ts";
 import { messages } from "./messages.ts";
 
 export const SETTINGS_READ = ["settings", "info", "models", "modelsRefreshedAt"] as const;
@@ -49,17 +55,24 @@ export function NeuralwattSettings({
 	const [address, setAddress] = useState<string>();
 	const [api, setApi] = useState<NeuralwattPluginApi>();
 	const [attribution, setAttribution] = useState<boolean>();
+	const [tier, setTier] = useState<PreferredFlexTier>();
 
 	const savedAddress = saved.baseUrl ?? "";
 	const shown = address ?? savedAddress;
 	const typed = shown.trim();
 	const selected = api ?? saved.api;
 	const chosenAttribution = attribution ?? saved.attribution;
+	const chosenTier = tier ?? saved.preferredFlexTier;
 	// A reverted field follows the live settings again, even while the others are being edited.
 	if (address !== undefined && typed === savedAddress) setAddress(undefined);
 	if (api !== undefined && api === saved.api) setApi(undefined);
 	if (attribution !== undefined && attribution === saved.attribution) setAttribution(undefined);
-	const dirty = typed !== savedAddress || selected !== saved.api || chosenAttribution !== saved.attribution;
+	if (tier !== undefined && tier === saved.preferredFlexTier) setTier(undefined);
+	const dirty =
+		typed !== savedAddress ||
+		selected !== saved.api ||
+		chosenAttribution !== saved.attribution ||
+		chosenTier !== saved.preferredFlexTier;
 	const invalid = typed !== "" && httpUrl(typed) === undefined;
 
 	const save = async () => {
@@ -70,6 +83,7 @@ export function NeuralwattSettings({
 					baseUrl: typed === "" ? null : typed,
 					api: selected,
 					attribution: chosenAttribution,
+					preferredFlexTier: chosenTier,
 				},
 				ctx,
 			),
@@ -78,6 +92,7 @@ export function NeuralwattSettings({
 			setAddress(undefined);
 			setApi(undefined);
 			setAttribution(undefined);
+			setTier(undefined);
 		}
 	};
 
@@ -171,6 +186,17 @@ export function NeuralwattSettings({
 												disabled={action.pending}
 												label={t("attribution")}
 												onChange={setAttribution}
+											/>
+											<PickRow
+												data={{
+													"data-neuralwatt-flex-tier": saved.preferredFlexTier,
+													"data-neuralwatt-flex-tier-pick": chosenTier,
+												}}
+												label={t("flexTier")}
+												onPick={setTier}
+												options={FLEX_TIERS.map((value) => ({ value, label: value }))}
+												presentation="dropdown"
+												value={chosenTier}
 											/>
 										</RowList>
 									</div>

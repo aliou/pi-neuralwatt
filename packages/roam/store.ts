@@ -50,7 +50,7 @@ export type Row = {
 export const EMPTY_ROW: Row = {
 	thing: "" as ThingId,
 	token: "",
-	settings: { api: "openai-completions", attribution: true },
+	settings: { api: "openai-completions", attribution: true, preferredFlexTier: "flex-35" },
 	models: [],
 	refreshedAt: EMPTY_REFRESHED,
 	error: "",

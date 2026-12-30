@@ -8,4 +8,5 @@ export {
 	createStandaloneProvider,
 	NEURALWATT_BASE_URL,
 	type NeuralwattModel,
+	parseNamedFlexTier,
 } from "@aliou/pi-neuralwatt-core";

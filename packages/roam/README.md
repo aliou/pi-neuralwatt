@@ -27,10 +27,11 @@ Install from Roam's **Plugins → Add plugin** with
 
 ## Composer
 
-When the chosen model has a `-flex` sibling, a **Flex** control appears
-beside the composer's send button; it switches between the standard and
-the discounted flex variant through the model picker, keeping the
-thinking level.
+The session's command menu (⌘K) offers **Toggle Flex** while the chosen
+model and one of its flex variants are both offered: it switches between
+the base model and the preferred tier's variant, keeping the thinking
+level. The named tiers (`flex-10`, `flex-35`, `flex-50`) also appear as
+models of their own in the model picker.
 
 ## Development
 

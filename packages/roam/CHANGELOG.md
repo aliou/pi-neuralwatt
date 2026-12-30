@@ -1,5 +1,11 @@
 # @aliou/pi-roam-neuralwatt
 
+## 0.25.0
+
+### Minor Changes
+
+- 5984b3a: Replace the composer's Flex control with a **Toggle Flex** command in the session's command menu, and add a **Preferred Flex tier** setting it switches to.
+
 ## 0.24.1
 
 No changes in this release.

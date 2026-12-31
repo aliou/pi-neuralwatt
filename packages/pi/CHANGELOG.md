@@ -1,5 +1,14 @@
 # @aliou/pi-extension-template
 
+## 0.25.1
+
+### Patch Changes
+
+- 4cc6db5: Keep Neuralwatt's explanation when retrying a request won't help.
+- 3aba7fa: Fix overage estimates for quarterly subscriptions.
+- @aliou/neuralwatt-client@0.25.1
+  - @aliou/pi-neuralwatt-provider@0.25.1
+
 ## 0.25.0
 
 ### Patch Changes

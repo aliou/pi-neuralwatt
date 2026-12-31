@@ -9,12 +9,18 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SettingsCommandOptions } from "@aliou/pi-utils-settings";
-import type { Api, Model, Provider } from "@earendil-works/pi-ai";
+import type {
+  Api,
+  Model,
+  Provider,
+  ProviderResponse,
+} from "@earendil-works/pi-ai";
 import { normalizeContext } from "@earendil-works/pi-ai/utils/transcript";
 import {
   createEventBus,
   type ExtensionCommandContext,
   type ExtensionContext,
+  type ExtensionEvent,
   type RegisteredCommand,
   VIRTUAL_MODEL_STATE_ENTRY,
 } from "@earendil-works/pi-coding-agent";
@@ -134,10 +140,14 @@ async function setup(
     localPath,
     local,
     localDir,
-    emit: async (event: string, eventContext = ctx) => {
-      for (const handler of handlers.get(event) ?? []) {
-        await handler({ type: event }, eventContext);
+    emit: async (event: string | ExtensionEvent, eventContext = ctx) => {
+      const payload = typeof event === "string" ? { type: event } : event;
+      let result: unknown;
+      for (const handler of handlers.get(payload.type) ?? []) {
+        const value = await handler(payload, eventContext);
+        result = value ?? result;
       }
+      return result;
     },
     start: async () => {
       for (const handler of handlers.get("session_start") ?? []) {
@@ -242,6 +252,56 @@ describe("project configuration", () => {
     expect(providers).toHaveLength(1);
     expect(providers[0].getModels()[0].baseUrl).toBe("https://project.example");
   });
+});
+
+describe("provider rate limits", () => {
+  it.each([
+    ["openai-completions", { "x-should-retry": "false" }],
+    ["openai-completions", {}],
+    ["anthropic-messages", { "x-should-retry": "false" }],
+    ["anthropic-messages", {}],
+  ] as const)(
+    "keeps the %s 429 explanation with headers %j",
+    async (api, headers) => {
+      const { fetch, providers, emit } = await setup(false, api);
+      const provider = providers[0];
+      const model = provider.getModels()[0];
+      const message =
+        "This request exceeds the cold-prefill limit. Send a shorter prompt.";
+      fetch.mockResolvedValueOnce(
+        Response.json(
+          {
+            error: {
+              code: "tpm_uncached_request_too_large",
+              message,
+              retryable: false,
+            },
+          },
+          { status: 429, headers },
+        ),
+      );
+
+      const onResponse = vi.fn(async (response: ProviderResponse) => {
+        await emit({ type: "after_provider_response", ...response });
+      });
+      const result = await provider
+        .streamSimple(model, normalizeContext({ messages: [] }), {
+          apiKey: "test-key",
+          maxRetries: 0,
+          onResponse,
+        })
+        .result();
+
+      expect(onResponse).toHaveBeenCalledOnce();
+      const normalized = await emit({ type: "message_end", message: result });
+      expect(normalized).toMatchObject({
+        message: {
+          stopReason: "error",
+          errorMessage: `429 rate limit: ${message}`,
+        },
+      });
+    },
+  );
 });
 
 describe("feature configuration", () => {

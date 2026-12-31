@@ -197,14 +197,6 @@ export default async function (pi: ExtensionAPI) {
       return { message };
     }
 
-    // Fallback for 429s where no layer-specific headers were captured (the
-    // fetch wrapper reported `undefined` via onRateLimit, or the 429 came
-    // from infra in front of Neuralwatt). The `"429 rate limit:"` prefix
-    // guard skips messages the first branch already rewrote. On the
-    // openai-completions surface after_provider_response cannot observe
-    // 429s — the OpenAI SDK throws before Pi's onResponse hook runs — so
-    // this is the only repair path there; on anthropic-messages
-    // after_provider_response also feeds pendingRateLimitInfo directly.
     if (
       event.message.role === "assistant" &&
       event.message.stopReason === "error" &&
@@ -243,7 +235,7 @@ export default async function (pi: ExtensionAPI) {
 
     // Capture rate-limit headers from 429 responses for message_end rewriting
     if (event.status === 429) {
-      pendingRateLimitInfo = parseRateLimitHeaders(event.headers);
+      pendingRateLimitInfo ??= parseRateLimitHeaders(event.headers);
     } else {
       pendingRateLimitInfo = undefined;
     }

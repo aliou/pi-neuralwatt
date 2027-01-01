@@ -1,5 +1,9 @@
 # @aliou/neuralwatt-client
 
+## 0.26.0
+
+No changes in this release.
+
 ## 0.25.1
 
 No changes in this release.

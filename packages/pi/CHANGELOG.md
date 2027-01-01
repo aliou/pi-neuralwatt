@@ -1,5 +1,18 @@
 # @aliou/pi-extension-template
 
+## 0.26.0
+
+### Minor Changes
+
+- 554d547: Show how much energy a response used after a significant cache miss.
+- a9bc171: Warn when Neuralwatt cuts a repetitive response short.
+
+### Patch Changes
+
+- 3ba42c7: Skip low-energy warnings when your allowance is on track to last until renewal.
+- @aliou/neuralwatt-client@0.26.0
+  - @aliou/pi-neuralwatt-provider@0.26.0
+
 ## 0.25.1
 
 ### Patch Changes
